@@ -43,9 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jarvis.assistant.R
+import com.jarvis.assistant.core.model.AgentActivityEvent
+import com.jarvis.assistant.core.model.DeviceTelemetrySnapshot
 import com.jarvis.assistant.core.model.HudCoreState
 import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.ui.hud.JarvisRadialHud
+import com.jarvis.assistant.ui.hud.LiveActivityStrip
 import com.jarvis.assistant.ui.theme.JarvisColors
 
 @Composable
@@ -54,6 +57,8 @@ fun AssistantDashboardScreen(
     hudState: HudCoreState,
     activeModelLabel: String,
     memoryCount: Int,
+    telemetry: DeviceTelemetrySnapshot? = null,
+    latestActivity: AgentActivityEvent? = null,
     onSelectMode: (RouterMode) -> Unit,
     onActivateVoice: () -> Unit,
     onSubmitCommand: (String) -> Unit,
@@ -103,10 +108,17 @@ fun AssistantDashboardScreen(
                         )
                     }
                     Text(
-                        text = "$activeModelLabel · MEM $memoryCount",
+                        text = buildString {
+                            append("$activeModelLabel · MEM $memoryCount")
+                            telemetry?.let { snap ->
+                                append(" · RAM ${snap.freeRamMb / 1024}G")
+                                if (snap.batteryPercent >= 0) append(" · BAT ${snap.batteryPercent}%")
+                                append(" · ${snap.thermalState.name}")
+                            }
+                        },
                         color = JarvisColors.TextSecondary,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                     )
                 }
             }
@@ -258,6 +270,11 @@ fun AssistantDashboardScreen(
             QuickHudTile(Icons.Rounded.Publish, stringResource(R.string.quick_publish), Modifier.weight(1f)) {
                 onOpenSection("publish")
             }
+        }
+
+        latestActivity?.let { event ->
+            Spacer(Modifier.height(12.dp))
+            LiveActivityStrip(latestEvent = event)
         }
     }
 }

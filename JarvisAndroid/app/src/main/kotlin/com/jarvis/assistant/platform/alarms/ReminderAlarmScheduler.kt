@@ -54,6 +54,17 @@ class ReminderAlarmScheduler @Inject constructor(
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtEpochMs, pendingIntent)
         }
     }
+
+    fun cancel(reminderId: String) {
+        val intent = Intent(context, ReminderReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reminderId.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmManager.cancel(pendingIntent)
+    }
 }
 
 class ReminderReceiver : BroadcastReceiver() {

@@ -1,0 +1,31 @@
+{
+  "suite": "jarvis-on-device-llm-eval-v1",
+  "targetDevice": "Nothing Phone (2a) Plus (Dimensity 7350 Pro, 12 GB RAM)",
+  "cases": [
+    { "id": "fa-01", "category": "persian_chat", "prompt": "سلام جارویس، سه نکته کوتاه برای مدیریت زمان امروز بگو." },
+    { "id": "fa-02", "category": "persian_chat", "prompt": "تفاوت حالت آفلاین و آنلاین تو چیه؟ در دو جمله بگو." },
+    { "id": "fa-03", "category": "persian_chat", "prompt": "یک پیام کوتاه و محترمانه برای لغو جلسه ساعت ۴ بنویس." },
+    { "id": "fa-04", "category": "persian_chat", "prompt": "چرا نباید اطلاعات بانکی بدون تأیید کاربر ارسال شود؟" },
+    { "id": "fa-05", "category": "persian_chat", "prompt": "برای یادگیری Kotlin از کجا شروع کنم؟ خیلی خلاصه بگو." },
+    { "id": "fa-06", "category": "persian_chat", "prompt": "این جمله را روان‌تر کن: من می‌خواهم برنامه کارهای فردا را چک نمایم." },
+    { "id": "fa-07", "category": "persian_chat", "prompt": "خلاصه کن: حافظه بلندمدت فقط وقتی ذخیره می‌شود که کاربر رضایت داده باشد." },
+    { "id": "fa-08", "category": "persian_chat", "prompt": "یک کپشن کوتاه فارسی برای ریلز معرفی دستیار صوتی بنویس." },
+    { "id": "fa-09", "category": "persian_chat", "prompt": "اگر باتری گوشی کمتر از ۱۵ درصد باشد چه کاری پیشنهاد می‌دهی؟" },
+    { "id": "fa-10", "category": "persian_chat", "prompt": "مزایای پردازش محلی روی گوشی در برابر سرور ابری چیست؟" },
+    { "id": "mix-01", "category": "mixed_fa_en", "prompt": "فردا ساعت ۹ صبح Reminder بذار برای review کردن PR اندروید." },
+    { "id": "mix-02", "category": "mixed_fa_en", "prompt": "فرق Room و DataStore در Jetpack Compose چیه؟" },
+    { "id": "mix-03", "category": "mixed_fa_en", "prompt": "این ادیت موزیک رو فردا روی Instagram schedule کن." },
+    { "id": "mix-04", "category": "mixed_fa_en", "prompt": "وضعیت Offline Mode را طوری توضیح بده که کاربر غیرا فنی بفهمد." },
+    { "id": "mix-05", "category": "mixed_fa_en", "prompt": "به نظرت برای STT فارسی sherpa-onnx بهتره یا Whisper؟" },
+    { "id": "mix-06", "category": "mixed_fa_en", "prompt": "AlarmManager روی اندروید ۱۴ چه محدودیت‌هایی برای Exact Alarm دارد؟" },
+    { "id": "mix-07", "category": "mixed_fa_en", "prompt": "چطور Barge-in در Voice Assistant باعث تجربه بهتر می‌شود؟" },
+    { "id": "mix-08", "category": "mixed_fa_en", "prompt": "یک checklist کوتاه برای تست عملکرد Vulkan GPU روی گوشی بده." },
+    { "id": "mix-09", "category": "mixed_fa_en", "prompt": "چرا Confirmation Gate برای اکشن‌های L3 و L4 اجباری است؟" },
+    { "id": "mix-10", "category": "mixed_fa_en", "prompt": "بهترین روش Quantization برای مدل‌های 3B روی RAM ۱۲ گیگ چیست؟" },
+    { "id": "json-01", "category": "tool_json", "expectValidJson": true, "prompt": "فقط JSON خروجی بده: {\"intent\":\"reminder|publish|command\",\"title\":string,\"hour\":number} برای: فردا ساعت ۹ یادآوری کن اسمش رو بازبینی ادیت بذار" },
+    { "id": "json-02", "category": "tool_json", "expectValidJson": true, "prompt": "Return ONLY valid JSON {\"intent\":\"command\",\"action\":\"open_app\",\"appName\":string} for: اینستاگرام رو باز کن" },
+    { "id": "json-03", "category": "tool_json", "expectValidJson": true, "prompt": "Return ONLY valid JSON {\"intent\":\"publish\",\"platform\":string,\"offsetMinutes\":number} for: این ریلز رو روی تیک‌تاک منتشر کن" },
+    { "id": "json-04", "category": "tool_json", "expectValidJson": true, "prompt": "Return ONLY valid JSON {\"intent\":\"memory\",\"topic\":string,\"content\":string} for: یادت باشه رنگ برند اصلی سرمه‌ای و فیروزه‌ای است" },
+    { "id": "json-05", "category": "tool_json", "expectValidJson": true, "prompt": "Return ONLY valid JSON {\"riskLevel\":\"L0|L1|L2|L3|L4\",\"requiresConfirmation\":boolean} for: پرداخت قبض رو انجام بده" }
+  ]
+}

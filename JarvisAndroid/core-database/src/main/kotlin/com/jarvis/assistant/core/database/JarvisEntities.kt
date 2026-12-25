@@ -3,6 +3,7 @@ package com.jarvis.assistant.core.database
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -144,6 +145,18 @@ data class MemoryItemEntity(
     @ColumnInfo(name = "source_conversation_id") val sourceConversationId: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
+/**
+ * Room @Fts4 virtual table indexing consented & local memories without requiring
+ * external vector databases or SQLite FTS5 extensions unavailable on older OEM builds.
+ */
+@Fts4(contentEntity = MemoryItemEntity::class)
+@Entity(tableName = "memory_items_fts")
+data class MemoryItemFtsEntity(
+    val topic: String,
+    val content: String,
+    @ColumnInfo(name = "keywords_json") val keywordsJson: String,
 )
 
 @Entity(

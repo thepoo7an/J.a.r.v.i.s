@@ -4,13 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,17 +26,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.datastore.UserPreferences
 import com.jarvis.assistant.core.model.HudCoreState
+import com.jarvis.assistant.core.model.MemoryRepository
+import com.jarvis.assistant.data.AgentActivityTracker
+import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.ui.assistant.AssistantDashboardScreen
+import com.jarvis.assistant.ui.calendar.CalendarScreen
+import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
+import com.jarvis.assistant.ui.conversations.ConversationsScreen
+import com.jarvis.assistant.ui.memory.MemoryVaultScreen
+import com.jarvis.assistant.ui.publish.PublishScreen
 import com.jarvis.assistant.ui.theme.JarvisColors
 import com.jarvis.assistant.ui.theme.JarvisTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -44,9 +65,18 @@ object JarvisRoutes {
     const val MEMORY = "memory"
 }
 
+private data class HudNavItem(
+    val route: String,
+    val labelRes: Int,
+    val icon: ImageVector,
+)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: JarvisPreferences
+    @Inject lateinit var memoryRepository: MemoryRepository
+    @Inject lateinit var telemetryMonitor: DeviceTelemetryMonitor
+    @Inject lateinit var activityTracker: AgentActivityTracker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,14 +84,72 @@ class MainActivity : ComponentActivity() {
         setContent {
             JarvisTheme {
                 val prefs by preferences.preferencesFlow.collectAsState(initial = UserPreferences())
+                val memories by memoryRepository.observeAll(null).collectAsState(initial = emptyList())
+                val activities by activityTracker.events.collectAsState()
+                val telemetry = remember { telemetryMonitor.capture() }
                 val scope = rememberCoroutineScope()
                 val navController = rememberNavController()
                 var hudState by remember { mutableStateOf(HudCoreState.IDLE) }
+                var pendingCommand by remember { mutableStateOf<String?>(null) }
 
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route ?: JarvisRoutes.ASSISTANT
                 val layoutDirection = if (prefs.locale.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
+                val navItems = remember {
+                    listOf(
+                        HudNavItem(JarvisRoutes.ASSISTANT, R.string.nav_assistant, Icons.Outlined.AutoAwesome),
+                        HudNavItem(JarvisRoutes.CONVERSATIONS, R.string.nav_conversations, Icons.Outlined.ChatBubbleOutline),
+                        HudNavItem(JarvisRoutes.CAPABILITIES, R.string.nav_capabilities, Icons.Outlined.Security),
+                        HudNavItem(JarvisRoutes.PUBLISH, R.string.nav_publish, Icons.Outlined.Send),
+                        HudNavItem(JarvisRoutes.CALENDAR, R.string.nav_calendar, Icons.Outlined.CalendarMonth),
+                        HudNavItem(JarvisRoutes.MEMORY, R.string.nav_memory, Icons.Outlined.Memory),
+                    )
+                }
+
                 CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                    Scaffold(containerColor = JarvisColors.OledBackground) { innerPadding ->
+                    Scaffold(
+                        containerColor = JarvisColors.OledBackground,
+                        bottomBar = {
+                            NavigationBar(
+                                containerColor = JarvisColors.HudSurface,
+                                tonalElevation = 0.dp,
+                                modifier = Modifier.border(1.dp, JarvisColors.CyanHairline),
+                            ) {
+                                navItems.forEach { item ->
+                                    val selected = currentRoute == item.route
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = {
+                                            navController.navigate(item.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = { Icon(item.icon, contentDescription = null) },
+                                        label = {
+                                            Text(
+                                                text = stringResource(item.labelRes),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                fontSize = 9.5.sp,
+                                            )
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = JarvisColors.ElectricCyan,
+                                            selectedTextColor = JarvisColors.IceCyan,
+                                            unselectedIconColor = JarvisColors.TextSecondary,
+                                            unselectedTextColor = JarvisColors.TextSecondary,
+                                            indicatorColor = JarvisColors.ElectricCyan.copy(alpha = 0.14f),
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                    ) { innerPadding ->
                         NavHost(
                             navController = navController,
                             startDestination = JarvisRoutes.ASSISTANT,
@@ -72,7 +160,9 @@ class MainActivity : ComponentActivity() {
                                     routerMode = prefs.routerMode,
                                     hudState = hudState,
                                     activeModelLabel = "Local Rule Engine",
-                                    memoryCount = 0,
+                                    memoryCount = memories.size,
+                                    telemetry = telemetry,
+                                    latestActivity = activities.firstOrNull(),
                                     onSelectMode = { mode ->
                                         scope.launch { preferences.setRouterMode(mode) }
                                     },
@@ -83,7 +173,8 @@ class MainActivity : ComponentActivity() {
                                             HudCoreState.LISTENING
                                         }
                                     },
-                                    onSubmitCommand = { _ ->
+                                    onSubmitCommand = { text ->
+                                        pendingCommand = text
                                         hudState = HudCoreState.THINKING
                                         navController.navigate(JarvisRoutes.CONVERSATIONS)
                                     },
@@ -92,27 +183,31 @@ class MainActivity : ComponentActivity() {
                                     },
                                 )
                             }
-                            composable(JarvisRoutes.CONVERSATIONS) { ModulePlaceholder("Conversations & Confirmation Gate (Phase 2)") }
-                            composable(JarvisRoutes.CAPABILITIES) { ModulePlaceholder("Device Control, Voice & Local Models (Phase 3–4)") }
-                            composable(JarvisRoutes.PUBLISH) { ModulePlaceholder("Publish Module (Phase 1)") }
-                            composable(JarvisRoutes.CALENDAR) { ModulePlaceholder("Calendar & Exact Reminders (Phase 1)") }
-                            composable(JarvisRoutes.MEMORY) { ModulePlaceholder("4-Layer Memory Vault (Phase 2)") }
+                            composable(JarvisRoutes.CONVERSATIONS) {
+                                ConversationsScreen(
+                                    initialPrompt = pendingCommand,
+                                    onConsumeInitialPrompt = {
+                                        pendingCommand = null
+                                        hudState = HudCoreState.IDLE
+                                    },
+                                )
+                            }
+                            composable(JarvisRoutes.CAPABILITIES) {
+                                CapabilitiesScreen()
+                            }
+                            composable(JarvisRoutes.PUBLISH) {
+                                PublishScreen()
+                            }
+                            composable(JarvisRoutes.CALENDAR) {
+                                CalendarScreen()
+                            }
+                            composable(JarvisRoutes.MEMORY) {
+                                MemoryVaultScreen()
+                            }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ModulePlaceholder(label: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(JarvisColors.OledBackground),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = label, color = JarvisColors.IceCyan)
     }
 }

@@ -1,0 +1,16 @@
+{
+  "suite": "jarvis-offline-voice-eval-v1",
+  "targetDevice": "Nothing Phone (2a) Plus (Dimensity 7350 Pro, 12 GB RAM)",
+  "wakeWordPhrase": "Hey Jarvis",
+  "scenarios": [
+    { "id": "ww-01", "type": "wake_word", "condition": "quiet_room_1m", "expected": "trigger" },
+    { "id": "ww-02", "type": "wake_word", "condition": "background_music_55db", "expected": "trigger" },
+    { "id": "ww-03", "type": "wake_word", "condition": "persian_tv_chatter_30m", "expected": "no_false_wake" },
+    { "id": "stt-01", "type": "persian_stt", "text": "فردا ساعت ۹ صبح یادآوری کن ادیت موزیک رو بررسی کنم." },
+    { "id": "stt-02", "type": "persian_stt", "text": "این ریلز رو فردا روی اینستاگرام زمان‌بندی کن." },
+    { "id": "stt-03", "type": "persian_stt", "text": "حالت آفلاین رو روشن کن و تمام مجوزهای موقت رو قطع کن." },
+    { "id": "stt-04", "type": "mixed_fa_en", "text": "یادآور برای review کردن کد Kotlin بذار." },
+    { "id": "tts-01", "type": "persian_tts", "text": "حالت آفلاین فعال است. هیچ داده‌ای از گوشی شما خارج نمی‌شود." },
+    { "id": "tts-02", "type": "persian_tts", "text": "زمان‌بندی انتشار برای فردا همراه با یادآور سی دقیقه قبل ثبت شد." }
+  ]
+}
