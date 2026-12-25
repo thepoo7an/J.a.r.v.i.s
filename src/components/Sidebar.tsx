@@ -65,10 +65,10 @@ export function Sidebar({
   const isFa = locale === 'fa';
 
   const navContent = (
-    <div className="flex h-full flex-col bg-white dark:bg-[#0A0F1A] border-slate-200 dark:border-slate-800/80 border-e">
-      <div className="flex items-center justify-between px-5 h-16 border-b border-slate-200/80 dark:border-slate-800/70 shrink-0">
-        <span className="text-[18px] font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-          Jarvis
+    <div className="flex h-full flex-col bg-white dark:bg-[#050A15] border-slate-200 dark:border-[#00E5FF]/15 border-e">
+      <div className="flex items-center justify-between px-5 h-14 border-b border-slate-200/80 dark:border-[#00E5FF]/15 shrink-0">
+        <span dir="ltr" className="font-mono text-[17px] font-bold tracking-[0.2em] text-slate-900 dark:text-[#7DEFFF] whitespace-nowrap shrink-0">
+          JARVIS
         </span>
         <button
           type="button"
@@ -96,10 +96,10 @@ export function Sidebar({
                 onCloseMobile();
               }}
               aria-current={active ? 'page' : undefined}
-              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border ${
                 active
-                  ? 'bg-slate-900 text-white dark:bg-sky-500/15 dark:text-sky-300 dark:border dark:border-sky-500/30'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-slate-900 text-white border-transparent dark:bg-[#00E5FF]/12 dark:text-[#7DEFFF] dark:border-[#00E5FF]/40'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#00E5FF]/6 hover:text-slate-900 dark:hover:text-[#E6FAFF]'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -171,7 +171,7 @@ export function Sidebar({
       {/* Mobile Android-style bottom navigation bar */}
       <nav
         aria-label={isFa ? 'ناوبری پایین موبایل' : 'Mobile bottom navigation'}
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-[#0A0F1A]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800/80 grid grid-cols-4 px-2"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-[#050A15]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#00E5FF]/18 grid grid-cols-4 px-2"
       >
         {MOBILE_BOTTOM_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -184,7 +184,7 @@ export function Sidebar({
               aria-current={active ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium transition-colors ${
                 active
-                  ? 'text-sky-600 dark:text-sky-400'
+                  ? 'text-sky-600 dark:text-[#00E5FF]'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >

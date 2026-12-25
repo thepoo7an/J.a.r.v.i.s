@@ -892,7 +892,7 @@ export default function App() {
           : 'Auto · Hybrid';
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-[#070B12] text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-[#040812] text-slate-900 dark:text-[#E6FAFF]">
       <Sidebar
         activeSection={activeSection}
         onSelect={setActiveSection}
@@ -911,17 +911,17 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean single-row top header */}
-        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 lg:px-8 bg-white/95 dark:bg-[#070B12]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/70 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 lg:px-8 bg-white/95 dark:bg-[#040812]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#00E5FF]/15 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={isFa ? 'باز کردن منو' : 'Open navigation menu'}
-              className="lg:hidden p-2 -ms-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="lg:hidden p-2 -ms-2 rounded-lg text-slate-600 dark:text-[#7DEFFF] hover:bg-slate-100 dark:hover:bg-[#00E5FF]/10"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-base font-semibold text-slate-900 dark:text-white truncate">
+            <h1 className="text-base font-semibold text-slate-900 dark:text-[#E6FAFF] truncate">
               {isFa ? SECTION_TITLES[activeSection].fa : SECTION_TITLES[activeSection].en}
             </h1>
           </div>
@@ -929,7 +929,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveSection('conversations')}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-sky-500/30 bg-slate-900 dark:bg-sky-500/15 text-white dark:text-sky-300 text-xs font-medium hover:bg-slate-800 dark:hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 border border-slate-300 dark:border-[#00E5FF]/35 bg-slate-900 dark:bg-[#00E5FF]/10 text-white dark:text-[#7DEFFF] text-xs font-medium hover:bg-slate-800 dark:hover:bg-[#00E5FF]/20 transition-colors whitespace-nowrap shrink-0"
           >
             {routerModeLabel}
           </button>
@@ -940,6 +940,7 @@ export default function App() {
             <DashboardView
               state={state}
               cloudConfigured={cloudConfigured}
+              isSending={isSending}
               onNavigate={setActiveSection}
               onQuickPrompt={handleQuickPrompt}
               onToggleReminder={handleToggleReminder}

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="accessibility_service_desc">دستیار اختیاری Jarvis. کاملاً با اجازه کاربر: هرگز فیلدهای رمز عبور را نمی‌خواند و اقدامات حساس بدون تأیید صریح شما اجرا نمی‌شوند.</string>
+    <string name="hud_standby">آماده دریافت فرمان — با صدا لمس کنید</string>
+    <string name="hud_listening">در حال شنیدن فرمان صوتی…</string>
+    <string name="hud_thinking">در حال همگام‌سازی و پردازش…</string>
+    <string name="hud_speaking">در حال پاسخ‌گویی…</string>
+    <string name="mode_offline">آفلاین</string>
+    <string name="mode_auto">خودکار</string>
+    <string name="mode_online">آنلاین</string>
+    <string name="voice_channel_name">صدای فعال Jarvis</string>
+    <string name="reminder_channel_name">یادآورهای Jarvis</string>
+    <string name="command_hint">فرمان خود را بنویسید…</string>
+    <string name="send_command">اجرا</string>
+    <string name="quick_remind">یادآور</string>
+    <string name="quick_research">تحقیق</string>
+    <string name="quick_device">کنترل گوشی</string>
+    <string name="quick_memory">حافظه</string>
+    <string name="quick_publish">Publish</string>
+</resources>

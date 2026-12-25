@@ -1,0 +1,294 @@
+package com.jarvis.assistant.ui.assistant
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Publish
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jarvis.assistant.R
+import com.jarvis.assistant.core.model.HudCoreState
+import com.jarvis.assistant.core.model.RouterMode
+import com.jarvis.assistant.ui.hud.JarvisRadialHud
+import com.jarvis.assistant.ui.theme.JarvisColors
+
+@Composable
+fun AssistantDashboardScreen(
+    routerMode: RouterMode,
+    hudState: HudCoreState,
+    activeModelLabel: String,
+    memoryCount: Int,
+    onSelectMode: (RouterMode) -> Unit,
+    onActivateVoice: () -> Unit,
+    onSubmitCommand: (String) -> Unit,
+    onOpenSection: (String) -> Unit,
+) {
+    var commandText by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(JarvisColors.OledBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Main HUD Cockpit Container
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JarvisColors.CyanHairline)
+                .background(JarvisColors.HudSurface)
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Identity + Telemetry Line
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "JARVIS",
+                            color = JarvisColors.IceCyan,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            letterSpacing = 3.sp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "// ${routerMode.name}",
+                            color = JarvisColors.ElectricCyan.copy(alpha = 0.78f),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                        )
+                    }
+                    Text(
+                        text = "$activeModelLabel · MEM $memoryCount",
+                        color = JarvisColors.TextSecondary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Offline / Auto / Online Mode Selector
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, JarvisColors.CyanHairline)
+                    .background(JarvisColors.OledBackground)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                listOf(
+                    RouterMode.OFFLINE to stringResource(R.string.mode_offline),
+                    RouterMode.AUTO to stringResource(R.string.mode_auto),
+                    RouterMode.ONLINE to stringResource(R.string.mode_online),
+                ).forEach { (mode, label) ->
+                    val selected = routerMode == mode
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) JarvisColors.ElectricCyan.copy(alpha = 0.65f) else JarvisColors.OledBackground,
+                            )
+                            .background(if (selected) JarvisColors.ElectricCyan.copy(alpha = 0.16f) else JarvisColors.OledBackground)
+                            .clickable { onSelectMode(mode) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) JarvisColors.IceCyan else JarvisColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // Central Live Cyan Radial Arc HUD Core
+            JarvisRadialHud(
+                coreState = hudState,
+                onActivate = onActivateVoice,
+                size = 286.dp,
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = when (hudState) {
+                    HudCoreState.LISTENING -> stringResource(R.string.hud_listening)
+                    HudCoreState.THINKING -> stringResource(R.string.hud_thinking)
+                    HudCoreState.SPEAKING -> stringResource(R.string.hud_speaking)
+                    HudCoreState.IDLE -> stringResource(R.string.hud_standby)
+                },
+                color = JarvisColors.IceCyan,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            // Hairline Command Composer
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, JarvisColors.ElectricCyan.copy(alpha = 0.40f))
+                    .background(JarvisColors.OledBackground)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = null,
+                    tint = JarvisColors.ElectricCyan,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable { onActivateVoice() }
+                        .padding(6.dp),
+                )
+                BasicTextField(
+                    value = commandText,
+                    onValueChange = { commandText = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = JarvisColors.TextPrimary, fontSize = 14.sp),
+                    cursorBrush = SolidColor(JarvisColors.ElectricCyan),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                    decorationBox = { inner ->
+                        if (commandText.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.command_hint),
+                                color = JarvisColors.TextSecondary.copy(alpha = 0.65f),
+                                fontSize = 13.sp,
+                            )
+                        }
+                        inner()
+                    },
+                )
+                Box(
+                    modifier = Modifier
+                        .border(1.dp, JarvisColors.ElectricCyan.copy(alpha = 0.55f))
+                        .background(JarvisColors.ElectricCyan.copy(alpha = 0.16f))
+                        .clickable {
+                            val trimmed = commandText.trim()
+                            if (trimmed.isNotEmpty()) {
+                                onSubmitCommand(trimmed)
+                                commandText = ""
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = stringResource(R.string.send_command),
+                        tint = JarvisColors.IceCyan,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Quick Capability Strip (Publish is one peer module among others)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QuickHudTile(Icons.Rounded.Alarm, stringResource(R.string.quick_remind), Modifier.weight(1f)) {
+                onOpenSection("calendar")
+            }
+            QuickHudTile(Icons.Rounded.Public, stringResource(R.string.quick_research), Modifier.weight(1f)) {
+                onOpenSection("conversations")
+            }
+            QuickHudTile(Icons.Rounded.Security, stringResource(R.string.quick_device), Modifier.weight(1f)) {
+                onOpenSection("capabilities")
+            }
+            QuickHudTile(Icons.Rounded.Memory, stringResource(R.string.quick_memory), Modifier.weight(1f)) {
+                onOpenSection("memory")
+            }
+            QuickHudTile(Icons.Rounded.Publish, stringResource(R.string.quick_publish), Modifier.weight(1f)) {
+                onOpenSection("publish")
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickHudTile(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .border(1.dp, JarvisColors.CyanHairline)
+            .background(JarvisColors.HudSurface)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = JarvisColors.ElectricCyan,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = label,
+            color = JarvisColors.TextPrimary,
+            fontSize = 10.sp,
+            maxLines = 1,
+        )
+    }
+}

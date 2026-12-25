@@ -8,25 +8,55 @@ import {
   Circle,
   Globe,
   Mic,
-  MicOff,
   Send,
   ShieldCheck,
 } from 'lucide-react';
 import type { AppSettings, AppState, NavSection, RouterMode } from '../types';
 import { formatDateTime } from '../utils/format';
+import { JarvisRadialHud, type HudCoreState } from './JarvisRadialHud';
 
 interface DashboardViewProps {
   state: AppState;
   cloudConfigured: boolean;
+  isSending: boolean;
   onNavigate: (section: NavSection) => void;
   onQuickPrompt: (text: string) => void;
   onToggleReminder: (id: string) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
 }
 
+const LINEAR_WAVE_HEIGHTS = [
+  14, 22, 18, 34, 48, 28, 62, 42, 76, 54, 92, 68, 44, 80, 100, 66, 38, 72, 52, 26,
+  60, 84, 46, 30, 56, 40, 24, 32, 18, 26, 14, 20,
+];
+
+function HudBrackets() {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 start-0 h-5 w-5 border-t-2 border-s-2 border-sky-700/50 dark:border-[#00E5FF]/70"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 end-0 h-5 w-5 border-t-2 border-e-2 border-sky-700/50 dark:border-[#00E5FF]/70"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 start-0 h-5 w-5 border-b-2 border-s-2 border-sky-700/50 dark:border-[#00E5FF]/70"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 end-0 h-5 w-5 border-b-2 border-e-2 border-sky-700/50 dark:border-[#00E5FF]/70"
+      />
+    </>
+  );
+}
+
 export function DashboardView({
   state,
   cloudConfigured,
+  isSending,
   onNavigate,
   onQuickPrompt,
   onToggleReminder,
@@ -41,6 +71,8 @@ export function DashboardView({
 
   const activeDefaultLlm = state.models.find((m) => m.category === 'llm' && m.installed && m.isDefault);
   const pendingApprovals = state.messages.filter((m) => m.proposedAction?.status === 'pending');
+
+  const hudState: HudCoreState = listening ? 'listening' : isSending ? 'thinking' : 'idle';
 
   const activeModelLabel =
     settings.routerMode === 'offline'
@@ -165,8 +197,8 @@ export function DashboardView({
     },
     {
       id: 'memory',
-      labelFa: 'ذخیره حافظه',
-      labelEn: 'Save Memory',
+      labelFa: 'حافظه شخصی',
+      labelEn: 'Memory Vault',
       icon: Brain,
       action: () => onNavigate('memory'),
     },
@@ -183,46 +215,61 @@ export function DashboardView({
   const recentActivity = state.actionLogs.slice(0, 5);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20 lg:pb-6">
-      {/* Assistant Core Hero — identity, mode selector, central voice orb, text composer */}
-      <section className="rounded-2xl bg-white dark:bg-[#0D1321] border border-slate-200 dark:border-slate-800/80 p-6 md:p-8 flex flex-col items-center text-center">
-        {/* Top bar inside core: status & mode switcher */}
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
+    <div className="max-w-5xl mx-auto space-y-5 pb-20 lg:pb-8">
+      {/* Main Holographic Radial Arc HUD Bay */}
+      <section className="relative overflow-hidden bg-white dark:bg-[#040812] border border-sky-700/20 dark:border-[#00E5FF]/20 hud-grid-bg px-4 py-5 sm:px-8 sm:py-7 flex flex-col items-center text-center">
+        <HudBrackets />
+
+        {/* Subtle side telemetry tick rulers on wider screens */}
+        <span
+          aria-hidden="true"
+          className="hidden md:block pointer-events-none absolute top-14 bottom-14 start-3 w-2 hud-tick-ruler opacity-65"
+        />
+        <span
+          aria-hidden="true"
+          className="hidden md:block pointer-events-none absolute top-14 bottom-14 end-3 w-2 hud-tick-ruler opacity-65"
+        />
+
+        {/* Top Telemetry Strip */}
+        <div className="relative z-10 w-full flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-[#00E5FF]/15">
           <div className="text-center sm:text-start">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Jarvis
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="flex items-center justify-center sm:justify-start gap-2.5">
+              <h2
+                dir="ltr"
+                className="font-mono text-lg font-bold tracking-[0.22em] text-slate-900 dark:text-[#7DEFFF]"
+              >
+                JARVIS
+              </h2>
+              <span
+                dir="ltr"
+                className="font-mono text-[10px] tracking-[0.14em] text-sky-700 dark:text-[#00E5FF]/75 uppercase"
+              >
+                {`// ${settings.routerMode.toUpperCase()}`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-sky-200/65 mt-0.5">
               <bdi>{activeModelLabel}</bdi>
               <span aria-hidden="true"> · </span>
-              {settings.internetConnected
-                ? cloudConfigured
-                  ? isFa
-                    ? 'شبکه و ابر آماده'
-                    : 'Network & Cloud ready'
-                  : isFa
-                    ? 'شبکه متصل (ابر پیکربندی نشده)'
-                    : 'Network on (Cloud off)'
-                : isFa
-                  ? 'آفلاین محلی'
-                  : 'Local offline'}
+              <span dir="ltr" className="font-mono text-[11px]">
+                {`RAM ${settings.freeRamGb.toFixed(1)}G · MEM ${state.memories.length}`}
+              </span>
             </p>
           </div>
 
           <div
             role="group"
             aria-label={isFa ? 'انتخاب حالت پردازش' : 'AI processing mode'}
-            className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#070B12] border border-slate-200 dark:border-slate-800"
+            className="flex items-center gap-0.5 p-1 bg-slate-100/90 dark:bg-[#06101F]/90 border border-slate-300/70 dark:border-[#00E5FF]/25"
           >
             {modeOptions.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => onUpdateSettings({ routerMode: opt.id })}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
+                className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
                   settings.routerMode === opt.id
-                    ? 'bg-white dark:bg-sky-500/20 text-slate-900 dark:text-sky-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-sky-700 text-white dark:bg-[#00E5FF]/18 dark:text-[#7DEFFF] dark:border dark:border-[#00E5FF]/55'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#00E5FF] border border-transparent'
                 }`}
               >
                 {isFa ? opt.fa : opt.en}
@@ -231,65 +278,95 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Minimal Geometric Central Voice Trigger */}
-        <button
-          type="button"
-          onClick={handleVoiceTrigger}
-          aria-label={
-            listening
+        {/* Central Rotating Electric Cyan Radial Arc Core */}
+        <div className="relative z-10 mt-5 mb-2 flex flex-col items-center">
+          <JarvisRadialHud
+            coreState={hudState}
+            routerMode={settings.routerMode}
+            locale={settings.locale}
+            onActivate={handleVoiceTrigger}
+          />
+
+          {/* Compact Linear Audio Waveform Readout */}
+          <div
+            aria-hidden="true"
+            className="mt-2 h-7 flex items-center justify-center gap-[3px] w-full max-w-[260px]"
+          >
+            {LINEAR_WAVE_HEIGHTS.map((h, idx) => (
+              <span
+                key={idx}
+                className={`w-[2px] rounded-full bg-sky-700/70 dark:bg-[#00E5FF] ${
+                  hudState === 'listening'
+                    ? 'hud-wave-bar'
+                    : hudState === 'thinking'
+                      ? 'hud-wave-bar opacity-80'
+                      : 'opacity-40'
+                }`}
+                style={{
+                  height: `${Math.max(4, Math.round((h / 100) * 26))}px`,
+                  animationDelay: `${(idx % 9) * 0.09}s`,
+                  animationDuration: hudState === 'listening' ? '0.68s' : '1.45s',
+                }}
+              />
+            ))}
+          </div>
+
+          <p
+            className={`mt-2.5 text-sky-800 dark:text-[#7DEFFF]/90 ${
+              isFa
+                ? 'text-xs font-medium tracking-normal'
+                : 'font-mono text-[11px] tracking-[0.14em] uppercase'
+            }`}
+          >
+            {hudState === 'listening'
               ? isFa
-                ? 'در حال شنیدن فرمان صوتی'
-                : 'Listening for voice command'
+                ? 'در حال شنیدن فرمان صوتی...'
+                : 'LISTENING...'
+              : hudState === 'thinking'
+                ? isFa
+                  ? 'در حال همگام‌سازی و پردازش...'
+                  : 'SYNCHRONIZING...'
+                : isFa
+                  ? 'آماده دریافت فرمان — با صدا لمس کنید'
+                  : 'STANDBY — TAP CORE OR SPEAK'}
+          </p>
+          <p className="text-[11px] text-slate-500 dark:text-sky-200/50 mt-1">
+            {settings.internetConnected
+              ? cloudConfigured
+                ? isFa
+                  ? 'شبکه متصل · ابر آماده · حریم خصوصی محلی پیش‌فرض'
+                  : 'Network on · Cloud ready · Local privacy by default'
+                : isFa
+                  ? 'شبکه متصل (ابر پیکربندی نشده) · پردازش محلی فعال'
+                  : 'Network on (Cloud unconfigured) · Local execution active'
               : isFa
-                ? 'شروع فرمان صوتی (Push-to-Talk)'
-                : 'Start Push-to-Talk voice command'
-          }
-          className={`relative h-32 w-32 rounded-full flex items-center justify-center transition-transform duration-200 active:scale-95 ${
-            listening
-              ? 'bg-sky-500/20 border-2 border-sky-400 text-sky-300'
-              : 'bg-slate-900 dark:bg-[#0A101D] border border-slate-700 dark:border-sky-500/40 text-white dark:text-sky-300 hover:dark:border-sky-400/70'
-          }`}
+                ? 'کاملاً آفلاین · هیچ داده‌ای از دستگاه خارج نمی‌شود'
+                : 'Strictly offline · Zero data leaves the device'}
+          </p>
+
+          {voiceNotice && (
+            <p className="mt-2.5 text-xs text-amber-700 dark:text-amber-300 max-w-md">{voiceNotice}</p>
+          )}
+        </div>
+
+        {/* Hairline Command Composer Dock */}
+        <form
+          onSubmit={handleSubmit}
+          className="relative z-10 w-full max-w-2xl mt-5 flex items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-100/80 dark:bg-[#06101F]/90 border border-sky-700/30 dark:border-[#00E5FF]/35 focus-within:dark:border-[#00E5FF]/80 focus-within:dark:shadow-[0_0_22px_rgba(0,229,255,0.16)] transition-all"
         >
-          <span
-            aria-hidden="true"
-            className={`absolute inset-2.5 rounded-full border ${
+          <button
+            type="button"
+            onClick={handleVoiceTrigger}
+            aria-label={isFa ? 'فرمان صوتی' : 'Voice command'}
+            className={`min-h-[42px] min-w-[40px] flex items-center justify-center transition-colors shrink-0 ${
               listening
-                ? 'border-sky-400/70'
-                : 'border-white/15 dark:border-sky-400/20'
+                ? 'bg-sky-600 dark:bg-[#00E5FF] text-white dark:text-[#040812]'
+                : 'text-sky-700 dark:text-[#00E5FF]/85 hover:bg-sky-500/10'
             }`}
-          />
-          <span
-            aria-hidden="true"
-            className={`absolute inset-5 rounded-full border ${
-              listening
-                ? 'border-sky-300/60'
-                : 'border-white/10 dark:border-sky-400/10'
-            }`}
-          />
-          {listening ? <MicOff className="h-8 w-8 relative" /> : <Mic className="h-8 w-8 relative" />}
-        </button>
+          >
+            <Mic className="h-4 w-4" />
+          </button>
 
-        <p className="mt-4 text-sm font-medium text-slate-900 dark:text-slate-100">
-          {listening
-            ? isFa
-              ? 'در حال شنیدن...'
-              : 'Listening...'
-            : isFa
-              ? 'برای گفتگو با صدا لمس کنید یا فرمان بنویسید'
-              : 'Tap to speak or enter a command below'}
-        </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          {isFa
-            ? 'Push-to-Talk · حریم خصوصی محلی پیش‌فرض · بدون اجرای پنهانی'
-            : 'Push-to-Talk · Local privacy by default · User-confirmed actions'}
-        </p>
-
-        {voiceNotice && (
-          <p className="mt-3 text-xs text-amber-700 dark:text-amber-400 max-w-md">{voiceNotice}</p>
-        )}
-
-        {/* Text Conversation Input */}
-        <form onSubmit={handleSubmit} className="w-full max-w-2xl mt-7 flex flex-col sm:flex-row gap-2.5">
           <input
             type="text"
             value={prompt}
@@ -297,22 +374,23 @@ export function DashboardView({
             aria-label={isFa ? 'فرمان یا سوال برای Jarvis' : 'Ask or command Jarvis'}
             placeholder={
               isFa
-                ? 'چه کاری انجام دهم؟ مثلاً: فردا ساعت ۹ یادآوری کن...'
-                : 'How can I help? e.g. Remind me tomorrow at 9...'
+                ? 'فرمان خود را بنویسید...'
+                : 'Speak or enter command...'
             }
-            className="flex-1 min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700/90 bg-slate-50 dark:bg-[#070B12] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="flex-1 min-w-0 min-h-[42px] px-1.5 sm:px-2 bg-transparent text-sm text-slate-900 dark:text-[#E6FAFF] placeholder:text-slate-400 dark:placeholder:text-sky-200/40 focus:outline-none"
           />
+
           <button
             type="submit"
-            className="min-h-[48px] px-5 rounded-xl bg-slate-900 dark:bg-sky-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-sky-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+            className="min-h-[42px] px-3 sm:px-4 bg-sky-700 dark:bg-[#00E5FF]/15 dark:border dark:border-[#00E5FF]/55 text-white dark:text-[#7DEFFF] text-xs font-medium hover:bg-sky-600 dark:hover:bg-[#00E5FF]/25 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0"
           >
-            <span>{isFa ? 'ارسال' : 'Send'}</span>
+            <span>{isFa ? 'اجرا' : 'Execute'}</span>
             <ArrowIcon className="h-4 w-4" />
           </button>
         </form>
       </section>
 
-      {/* Quick Capability Triggers (Publish is one peer tool among others) */}
+      {/* Quick Capability Dock (Publish is one peer module among others) */}
       <section aria-label={isFa ? 'دسترسی سریع به قابلیت‌ها' : 'Quick capabilities'}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {quickCapabilities.map((cap) => {
@@ -322,10 +400,14 @@ export function DashboardView({
                 key={cap.id}
                 type="button"
                 onClick={cap.action}
-                className="min-h-[52px] px-4 py-3 rounded-xl bg-white dark:bg-[#0D1321] border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-sky-500/40 text-start flex items-center gap-3 transition-colors"
+                className="relative min-h-[50px] px-4 py-3 bg-white dark:bg-[#060E1B] border border-slate-200 dark:border-[#00E5FF]/20 hover:border-sky-600/50 dark:hover:border-[#00E5FF]/60 hover:dark:bg-[#081529] text-start flex items-center gap-3 transition-colors group"
               >
-                <Icon className="h-4 w-4 text-slate-600 dark:text-sky-400 shrink-0" />
-                <span className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 start-0 h-2 w-2 border-t border-s border-transparent group-hover:dark:border-[#00E5FF]/80 transition-colors"
+                />
+                <Icon className="h-4 w-4 text-sky-700 dark:text-[#00E5FF] shrink-0" />
+                <span className="text-xs font-medium text-slate-800 dark:text-sky-100/90 truncate">
                   {isFa ? cap.labelFa : cap.labelEn}
                 </span>
               </button>
@@ -334,9 +416,9 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Pending Confirmation Notice (only shown when action awaits user approval) */}
+      {/* Pending Confirmation Notice */}
       {pendingApprovals.length > 0 && (
-        <section className="rounded-xl border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <section className="relative border border-amber-300/70 dark:border-amber-400/45 bg-amber-50/70 dark:bg-amber-950/20 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-amber-900 dark:text-amber-200">
             {isFa
               ? `${pendingApprovals.length} اقدام منتظر تأیید شماست.`
@@ -352,23 +434,31 @@ export function DashboardView({
         </section>
       )}
 
-      {/* Two-Column Operational Snapshot: Today's Reminders & Tasks + Recent Activity */}
+      {/* Two-Column HUD Operational Panels */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="lg:col-span-6 rounded-xl bg-white dark:bg-[#0D1321] border border-slate-200 dark:border-slate-800/80 p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <section className="relative lg:col-span-6 bg-white dark:bg-[#060E1B] border border-slate-200 dark:border-[#00E5FF]/18 p-5 flex flex-col">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 start-0 h-3 w-3 border-t border-s border-sky-700/40 dark:border-[#00E5FF]/60"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 end-0 h-3 w-3 border-b border-e border-sky-700/40 dark:border-[#00E5FF]/60"
+          />
+          <div className="flex items-center justify-between gap-3 mb-4 pb-2.5 border-b border-slate-100 dark:border-[#00E5FF]/12">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-[#E6FAFF]">
               {isFa ? 'یادآورها و کارهای مهم امروز' : "Today's Reminders & Tasks"}
             </h3>
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
-              className="text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-sky-700 dark:text-[#00E5FF] hover:underline whitespace-nowrap shrink-0"
             >
               {isFa ? 'تقویم' : 'Calendar'}
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/70 flex-1">
+          <div className="divide-y divide-slate-100 dark:divide-[#00E5FF]/10 flex-1">
             {todaysReminders.map((rem) => (
               <div key={rem.id} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
                 <button
@@ -396,15 +486,15 @@ export function DashboardView({
                     className={`text-sm ${
                       rem.completed
                         ? 'line-through text-slate-400 dark:text-slate-500'
-                        : 'text-slate-900 dark:text-slate-100'
+                        : 'text-slate-900 dark:text-sky-50'
                     }`}
                   >
                     {rem.title}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  <p className="text-xs text-slate-500 dark:text-sky-200/55 mt-0.5 tabular-nums">
                     {formatDateTime(rem.datetime, settings.locale)}
                     <span aria-hidden="true"> · </span>
-                    {rem.source}
+                    <bdi className="font-mono text-[11px]">{rem.source}</bdi>
                   </p>
                 </div>
               </div>
@@ -417,38 +507,47 @@ export function DashboardView({
           </div>
         </section>
 
-        <section className="lg:col-span-6 rounded-xl bg-white dark:bg-[#0D1321] border border-slate-200 dark:border-slate-800/80 p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <section className="relative lg:col-span-6 bg-white dark:bg-[#060E1B] border border-slate-200 dark:border-[#00E5FF]/18 p-5 flex flex-col">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 start-0 h-3 w-3 border-t border-s border-sky-700/40 dark:border-[#00E5FF]/60"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 end-0 h-3 w-3 border-b border-e border-sky-700/40 dark:border-[#00E5FF]/60"
+          />
+          <div className="flex items-center justify-between gap-3 mb-4 pb-2.5 border-b border-slate-100 dark:border-[#00E5FF]/12">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-[#E6FAFF]">
               {isFa ? 'فعالیت‌های اخیر دستیار' : 'Recent Assistant Activity'}
             </h3>
             <button
               type="button"
               onClick={() => onNavigate('capabilities')}
-              className="text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-sky-700 dark:text-[#00E5FF] hover:underline whitespace-nowrap shrink-0"
             >
               {isFa ? 'مشاهده لاگ‌ها' : 'View logs'}
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/70 flex-1">
+          <div className="divide-y divide-slate-100 dark:divide-[#00E5FF]/10 flex-1">
             {recentActivity.map((log) => (
               <div key={log.id} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm text-slate-900 dark:text-slate-100 truncate">{log.label}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    <span className="font-mono">{log.riskLevel}</span>
+                  <p className="text-sm text-slate-900 dark:text-sky-50 truncate">{log.label}</p>
+                  <p className="text-xs text-slate-500 dark:text-sky-200/55 mt-0.5">
+                    <span dir="ltr" className="font-mono">{log.riskLevel}</span>
                     <span aria-hidden="true"> · </span>
                     <span className="tabular-nums">{formatDateTime(log.timestamp, settings.locale)}</span>
                   </p>
                 </div>
                 <span
-                  className={`text-xs font-medium whitespace-nowrap shrink-0 ${
+                  dir="ltr"
+                  className={`font-mono text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0 ${
                     log.status === 'blocked' || log.status === 'denied'
                       ? 'text-rose-600 dark:text-rose-400'
                       : log.status === 'confirmed'
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-500 dark:text-slate-400'
+                        : 'text-sky-700 dark:text-[#00E5FF]/80'
                   }`}
                 >
                   {log.status}

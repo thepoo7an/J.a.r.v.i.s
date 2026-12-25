@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="accessibility_service_desc">Optional Jarvis assistant helper. Strictly opt-in: never reads password fields and never performs sensitive actions without your explicit approval.</string>
+    <string name="hud_standby">STANDBY — TAP CORE OR SPEAK</string>
+    <string name="hud_listening">LISTENING...</string>
+    <string name="hud_thinking">SYNCHRONIZING...</string>
+    <string name="hud_speaking">RESPONDING...</string>
+    <string name="mode_offline">Offline</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_online">Online</string>
+    <string name="voice_channel_name">Jarvis Active Voice</string>
+    <string name="reminder_channel_name">Jarvis Reminders</string>
+    <string name="command_hint">Speak or enter command…</string>
+    <string name="send_command">Execute</string>
+    <string name="quick_remind">Reminder</string>
+    <string name="quick_research">Research</string>
+    <string name="quick_device">Device</string>
+    <string name="quick_memory">Memory</string>
+    <string name="quick_publish">Publish</string>
+</resources>
