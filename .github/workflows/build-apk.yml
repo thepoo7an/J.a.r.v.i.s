@@ -7,6 +7,9 @@ on:
       - 'JarvisAndroid/**'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Assemble debug APK
@@ -53,3 +56,41 @@ jobs:
           name: jarvis-apk-debug
           path: JarvisAndroid-v0.1.0-phase0-debug.apk
           if-no-files-found: error
+
+      - name: Create GitHub Release with APK attached
+        if: github.ref_name == 'arena/7c161656-j-a-r-v-i-s' || github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APK: JarvisAndroid-v0.1.0-phase0-debug.apk
+        run: |
+          if gh release view v0.1.0-phase0 >/dev/null 2>&1; then
+            gh release upload v0.1.0-phase0 "$APK" --clobber
+          else
+            gh release create v0.1.0-phase0 "$APK" \
+              --title "Jarvis v0.1.0-phase0 (debug APK)" \
+              --notes "First installable build of Jarvis — Personal AI Assistant (Android, com.jarvis.assistant).
+
+**HONEST STATUS — READ BEFORE INSTALLING**
+- This is a **debug-signed** build (debug keystore), versionCode 1 / 0.1.0-phase0. It is installable for personal testing, NOT a Google Play release.
+- Requires Android 8.0+ (API 26). Target/compile SDK 35.
+
+**What works**
+- Electric-cyan Radial Arc HUD (Compose Canvas), idle/listening/thinking states.
+- Assistant start screen, bilingual FA/EN strings (values + values-fa), RTL-ready.
+- Offline-first orchestrator rules (L0–L4 risk gate), consented memory, hybrid routing logic (unit-tested).
+- Exact-reminder alarm plumbing (ReminderAlarmScheduler + reboot reschedule), foreground microphone service scaffold.
+
+**What does NOT work yet (placeholders)**
+- Publish and Calendar/Reminders screens are Phase 1 placeholders.
+- Voice STT/TTS is scaffolded but not production-verified on device.
+- Memory/chat persistence against Room is not wired end-to-end in the UI.
+- No on-device LLM (Phase 3 spike pending); offline mode is a rule engine, not a neural model.
+
+**Install**
+1. Download JarvisAndroid-v0.1.0-phase0-debug.apk below.
+2. Enable “Install unknown apps” for your browser/file manager.
+3. Install and open “Jarvis”. Debug builds may trigger Play Protect — that is expected for unsigned/debug APKs.
+
+Unit tests (:core-domain:test) passed in CI at build time. See DEVICE_VALIDATION_PLAN.md for pending device checks (CORE-01…CORE-07)." \
+              --target "$GITHUB_SHA"
+          fi
