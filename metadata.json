@@ -1,0 +1,6 @@
+{
+  "name": "Publish + Jarvis",
+  "description": "Offline-first, privacy-first personal assistant and multi-platform content publishing workspace with hybrid local/cloud routing, four-layer memory, device action risk gates, and the v1.0 Android architecture blueprint.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
