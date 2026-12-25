@@ -1,0 +1,50 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'JarvisAndroid/**'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    name: Assemble debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: false
+
+      - name: Run core-domain unit tests
+        working-directory: JarvisAndroid
+        run: gradle :core-domain:test --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        working-directory: JarvisAndroid
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp JarvisAndroid/app/build/outputs/apk/debug/app-debug.apk JarvisAndroid-v0.1.0-phase0-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk-debug
+          path: JarvisAndroid-v0.1.0-phase0-debug.apk
+          if-no-files-found: error
