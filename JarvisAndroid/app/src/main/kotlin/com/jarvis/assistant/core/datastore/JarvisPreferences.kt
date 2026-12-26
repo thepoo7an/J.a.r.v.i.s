@@ -9,6 +9,7 @@ import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.RouterMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,6 +22,11 @@ data class UserPreferences(
     val memoryCaptureEnabled: Boolean = true,
     val cloudConsentForSensitive: Boolean = false,
     val l2AutoConfirm: Boolean = false,
+    /** Non-secret BYOM configuration (keys themselves are stored encrypted via Keystore). */
+    val cloudProvider: String = "gemini",
+    val geminiModel: String = "gemini-2.5-flash",
+    val openAiBaseUrl: String = "https://api.openai.com/v1",
+    val openAiModel: String = "gpt-4o-mini",
 )
 
 @Singleton
@@ -33,7 +39,13 @@ class JarvisPreferences @Inject constructor(
         val MEMORY_CAPTURE = booleanPreferencesKey("memory_capture_enabled")
         val CLOUD_CONSENT = booleanPreferencesKey("cloud_consent_sensitive")
         val L2_AUTO_CONFIRM = booleanPreferencesKey("l2_auto_confirm")
+        val CLOUD_PROVIDER = stringPreferencesKey("cloud_provider")
+        val GEMINI_MODEL = stringPreferencesKey("cloud_gemini_model")
+        val OPENAI_BASE_URL = stringPreferencesKey("cloud_openai_base_url")
+        val OPENAI_MODEL = stringPreferencesKey("cloud_openai_model")
     }
+
+    private fun cipherKey(slot: String) = stringPreferencesKey("cloud_cipher_$slot")
 
     val preferencesFlow: Flow<UserPreferences> = context.jarvisDataStore.data.map { prefs ->
         UserPreferences(
@@ -46,6 +58,10 @@ class JarvisPreferences @Inject constructor(
             memoryCaptureEnabled = prefs[Keys.MEMORY_CAPTURE] ?: true,
             cloudConsentForSensitive = prefs[Keys.CLOUD_CONSENT] ?: false,
             l2AutoConfirm = prefs[Keys.L2_AUTO_CONFIRM] ?: false,
+            cloudProvider = prefs[Keys.CLOUD_PROVIDER] ?: "gemini",
+            geminiModel = prefs[Keys.GEMINI_MODEL] ?: "gemini-2.5-flash",
+            openAiBaseUrl = prefs[Keys.OPENAI_BASE_URL] ?: "https://api.openai.com/v1",
+            openAiModel = prefs[Keys.OPENAI_MODEL] ?: "gpt-4o-mini",
         )
     }
 
@@ -63,5 +79,39 @@ class JarvisPreferences @Inject constructor(
 
     suspend fun setL2AutoConfirm(enabled: Boolean) {
         context.jarvisDataStore.edit { it[Keys.L2_AUTO_CONFIRM] = enabled }
+    }
+
+    suspend fun setCloudProvider(provider: String) {
+        context.jarvisDataStore.edit { it[Keys.CLOUD_PROVIDER] = provider }
+    }
+
+    suspend fun setGeminiModel(model: String) {
+        context.jarvisDataStore.edit { it[Keys.GEMINI_MODEL] = model }
+    }
+
+    suspend fun setOpenAiBaseUrl(baseUrl: String) {
+        context.jarvisDataStore.edit { it[Keys.OPENAI_BASE_URL] = baseUrl }
+    }
+
+    suspend fun setOpenAiModel(model: String) {
+        context.jarvisDataStore.edit { it[Keys.OPENAI_MODEL] = model }
+    }
+
+    /**
+     * Ciphertext of a cloud API key, or null when none is stored.
+     * The plaintext key and the AES-256-GCM key material never leave the Android Keystore.
+     */
+    suspend fun getCloudCipher(slot: String): String? =
+        context.jarvisDataStore.data.first()[cipherKey(slot)]
+
+    suspend fun setCloudCipher(slot: String, cipher: String?) {
+        context.jarvisDataStore.edit { prefs ->
+            val key = cipherKey(slot)
+            if (cipher == null) {
+                prefs.remove(key)
+            } else {
+                prefs[key] = cipher
+            }
+        }
     }
 }

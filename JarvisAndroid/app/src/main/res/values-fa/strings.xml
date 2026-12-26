@@ -66,4 +66,15 @@
     <string name="consent_section_title">مجوزهای موقت دسترسی‌های حساس</string>
     <string name="live_activity_title">فعالیت زنده ایجنت</string>
     <string name="audit_log_title">لاگ دائمی بررسی امنیتی</string>
+    <string name="ai_provider_title">سرویس هوش مصنوعی (کلید شخصی)</string>
+    <string name="provider_gemini">Gemini (Google)</string>
+    <string name="provider_openai_compat">سازگار با OpenAI (Groq / OpenRouter / OpenAI)</string>
+    <string name="api_key_label">کلید API</string>
+    <string name="api_key_hint_empty">کلید را بچسبانید — رمزگذاری‌شده ذخیره می‌شود (AES-256، کی‌ستور اندروید)</string>
+    <string name="api_key_hint_saved">یک کلید ذخیره است (پنهان) — برای جایگزینی کلید جدید بچسبانید</string>
+    <string name="base_url_label">آدرس پایه (Base URL)</string>
+    <string name="gemini_model_label">مدل Gemini</string>
+    <string name="openai_model_label">مدل</string>
+    <string name="action_test">تست</string>
+    <string name="action_clear_key">پاک کردن کلید</string>
 </resources>

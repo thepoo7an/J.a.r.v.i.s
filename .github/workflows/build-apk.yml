@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Create/upload a GitHub Release for this tag (e.g. v0.3.0). Leave empty to build & test only.'
+        required: false
+        type: string
   push:
     paths:
       - 'JarvisAndroid/**'
@@ -47,27 +52,45 @@ jobs:
         working-directory: JarvisAndroid
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Compute APK name
+        id: apk
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          TAG="$RELEASE_TAG"
+          if [ -z "$TAG" ]; then TAG="dev-${GITHUB_SHA::7}"; fi
+          echo "name=JarvisAndroid-${TAG}-debug.apk" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Rename APK
-        run: cp JarvisAndroid/app/build/outputs/apk/debug/app-debug.apk JarvisAndroid-v0.2.0-debug.apk
+        run: cp JarvisAndroid/app/build/outputs/apk/debug/app-debug.apk "${{ steps.apk.outputs.name }}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-apk-debug
-          path: JarvisAndroid-v0.2.0-debug.apk
+          path: ${{ steps.apk.outputs.name }}
           if-no-files-found: error
 
+      # Releases are created ONLY on explicit workflow_dispatch with a release_tag.
+      # Plain pushes build & test without touching any published release.
       - name: Create GitHub Release with APK attached
-        if: ${{ github.ref_name == 'arena/7c161656-j-a-r-v-i-s' || github.ref_name == 'main' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APK: JarvisAndroid-v0.2.0-debug.apk
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
         run: |
-          if gh release view v0.2.0 >/dev/null 2>&1; then
-            gh release upload v0.2.0 "$APK" --clobber
+          NOTES=".github/release-notes/${RELEASE_TAG}.md"
+          if [ ! -f "$NOTES" ]; then
+            printf 'Automated debug build for %s.\n\nSee DEVICE_VALIDATION_PLAN.md for pending device validation.\n' "$RELEASE_TAG" > "/tmp/${RELEASE_TAG}-notes.md"
+            NOTES="/tmp/${RELEASE_TAG}-notes.md"
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
           else
-            gh release create v0.2.0 "$APK" \
-              --title "Jarvis v0.2.0 (debug APK)" \
-              --notes-file .github/release-notes/v0.2.0.md \
+            gh release create "$RELEASE_TAG" "$APK_NAME" \
+              --title "Jarvis ${RELEASE_TAG} (debug APK)" \
+              --notes-file "$NOTES" \
               --target "$GITHUB_SHA"
           fi

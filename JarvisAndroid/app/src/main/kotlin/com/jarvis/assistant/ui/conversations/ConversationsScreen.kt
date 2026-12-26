@@ -3,6 +3,8 @@ package com.jarvis.assistant.ui.conversations
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -39,6 +42,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -101,6 +105,16 @@ fun ConversationsScreen(
                     fontFamily = FontFamily.Monospace,
                 )
             }
+            IconButton(
+                onClick = viewModel::openAiProviderDialog,
+                modifier = Modifier.padding(end = 2.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.VpnKey,
+                    contentDescription = stringResource(R.string.ai_provider_title),
+                    tint = JarvisColors.IceCyan,
+                )
+            }
             if (state.isSpeaking) {
                 IconButton(onClick = viewModel::stopSpeaking) {
                     Icon(Icons.Outlined.Stop, contentDescription = null, tint = JarvisColors.ElectricCyan)
@@ -139,6 +153,19 @@ fun ConversationsScreen(
         }
 
         Spacer(Modifier.height(10.dp))
+
+        AiProviderDialog(
+            dialog = state.aiProviderDialog,
+            onDismiss = viewModel::closeAiProviderDialog,
+            onProviderChange = viewModel::onAiProviderChanged,
+            onGeminiModelChange = { viewModel.onAiProviderField(geminiModel = it) },
+            onOpenAiBaseUrlChange = { viewModel.onAiProviderField(openAiBaseUrl = it) },
+            onOpenAiModelChange = { viewModel.onAiProviderField(openAiModel = it) },
+            onApiKeyChange = viewModel::onAiApiKeyChanged,
+            onSave = viewModel::saveAiProvider,
+            onClear = viewModel::clearAiProviderKey,
+            onTest = viewModel::testAiProvider,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -329,4 +356,177 @@ private fun TaskPlanPipelineCard(
             }
         }
     }
+}
+
+@Composable
+private fun AiProviderDialog(
+    dialog: AiProviderDialogState,
+    onDismiss: () -> Unit,
+    onProviderChange: (String) -> Unit,
+    onGeminiModelChange: (String) -> Unit,
+    onOpenAiBaseUrlChange: (String) -> Unit,
+    onOpenAiModelChange: (String) -> Unit,
+    onApiKeyChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onClear: () -> Unit,
+    onTest: () -> Unit,
+) {
+    if (!dialog.visible) return
+    val isOpenAi = dialog.provider == "openai_compat"
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = JarvisColors.ElectricCyan,
+        unfocusedBorderColor = JarvisColors.CyanHairline,
+        focusedTextColor = JarvisColors.TextPrimary,
+        unfocusedTextColor = JarvisColors.TextPrimary,
+        cursorColor = JarvisColors.ElectricCyan,
+    )
+
+    AlertDialog(
+        onDismissRequest = { if (!dialog.busy) onDismiss() },
+        shape = RectangleShape,
+        containerColor = JarvisColors.HudSurface,
+        title = {
+            Text(
+                text = stringResource(R.string.ai_provider_title),
+                color = JarvisColors.IceCyan,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = !isOpenAi,
+                        onClick = { onProviderChange("gemini") },
+                        enabled = !dialog.busy,
+                        colors = androidx.compose.material3.RadioButtonDefaults.colors(
+                            selectedColor = JarvisColors.ElectricCyan,
+                            unselectedColor = JarvisColors.TextSecondary,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(R.string.provider_gemini),
+                        color = JarvisColors.TextPrimary,
+                        fontSize = 13.sp,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = isOpenAi,
+                        onClick = { onProviderChange("openai_compat") },
+                        enabled = !dialog.busy,
+                        colors = androidx.compose.material3.RadioButtonDefaults.colors(
+                            selectedColor = JarvisColors.ElectricCyan,
+                            unselectedColor = JarvisColors.TextSecondary,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(R.string.provider_openai_compat),
+                        color = JarvisColors.TextPrimary,
+                        fontSize = 13.sp,
+                    )
+                }
+
+                if (!isOpenAi) {
+                    OutlinedTextField(
+                        value = dialog.geminiModel,
+                        onValueChange = onGeminiModelChange,
+                        singleLine = true,
+                        shape = RectangleShape,
+                        label = { Text(stringResource(R.string.gemini_model_label), fontSize = 11.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = fieldColors,
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = dialog.openAiBaseUrl,
+                        onValueChange = onOpenAiBaseUrlChange,
+                        singleLine = true,
+                        shape = RectangleShape,
+                        label = { Text(stringResource(R.string.base_url_label), fontSize = 11.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = fieldColors,
+                    )
+                    OutlinedTextField(
+                        value = dialog.openAiModel,
+                        onValueChange = onOpenAiModelChange,
+                        singleLine = true,
+                        shape = RectangleShape,
+                        label = { Text(stringResource(R.string.openai_model_label), fontSize = 11.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = fieldColors,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = dialog.apiKey,
+                    onValueChange = onApiKeyChange,
+                    singleLine = true,
+                    shape = RectangleShape,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(stringResource(R.string.api_key_label), fontSize = 11.sp) },
+                    placeholder = {
+                        Text(
+                            text = stringResource(
+                                if (dialog.hasSavedKey) R.string.api_key_hint_saved else R.string.api_key_hint_empty,
+                            ),
+                            fontSize = 11.sp,
+                            color = JarvisColors.TextSecondary,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors,
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onTest,
+                        enabled = !dialog.busy && dialog.hasSavedKey,
+                        shape = RectangleShape,
+                    ) {
+                        Text(stringResource(R.string.action_test), color = JarvisColors.ElectricCyan, fontSize = 12.sp)
+                    }
+                    OutlinedButton(
+                        onClick = onClear,
+                        enabled = !dialog.busy && dialog.hasSavedKey,
+                        shape = RectangleShape,
+                        border = BorderStroke(1.dp, JarvisColors.DangerRose),
+                    ) {
+                        Text(stringResource(R.string.action_clear_key), color = JarvisColors.DangerRose, fontSize = 12.sp)
+                    }
+                }
+
+                dialog.feedback?.let { feedback ->
+                    Text(
+                        text = feedback,
+                        color = if (dialog.feedbackIsError) JarvisColors.DangerRose else JarvisColors.VerifiedGreen,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onSave,
+                enabled = !dialog.busy,
+            ) {
+                Text(stringResource(R.string.action_save), color = JarvisColors.ElectricCyan)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !dialog.busy,
+            ) {
+                Text(stringResource(R.string.action_cancel), color = JarvisColors.TextSecondary)
+            }
+        },
+    )
 }

@@ -26,6 +26,14 @@
    - ایزوله‌سازی کامل حالت `OFFLINE` از هر مسیر ابری.
 6. **صدای اندروید + اسپایک ایزوله صدای آفلاین (`AndroidTtsProvider` + `spikes/voice-eval/`):**
    - پخش محلی-محور با قطع فوری صدا (barge-in) + اسپایک جدا از Gradle برای ارزیابی `openWakeWord`، `sherpa-onnx` و `Piper` روی گوشی واقعی.
+7. **مسیر ابری BYOM واقعی (`CloudProviders` + `CloudChatCoordinator`):**
+   - کلاینت واقعی HTTP برای **Gemini** (Generative Language REST API) و هر endpoint **سازگار با OpenAI** (OpenAI / Groq / OpenRouter / NVIDIA NIM / Mistral) با `java.net.HttpURLConnection`.
+   - کلید API فقط در **Android Keystore (AES-256-GCM)** نگهداری می‌شود؛ در DataStore فقط ciphertext ذخیره می‌شود (هرگز متن‌ساده، هرگز در Room، هرگز در log).
+   - روتر `ProviderFailoverRouter` با `healthById` صادقانه سیم‌کشی شده: `local_llm`، سرور LAN و مسیر research grounding همچنان «نصب‌نشده» گزارش می‌شوند؛ فقط مسیر cloud با کلید معتبر انتخاب می‌شود، ترجیح با ارائه‌دهنده‌ی انتخابی کاربر؛ در شکست (401/429/…) به‌صورت خودکار به ارائه‌دهنده‌ی دوم و در نهایت به قواعد محلی fallback می‌شود.
+   - تشخیص اینترنت واقعی با `ConnectivityManager` و `NET_CAPABILITY_VALIDATED` (دیگر `internetConnected = false` سخت‌کد نیست).
+   - **LLM هرگز ابزار اجرا نمی‌کند** — فقط متن پاسخ دستیار را می‌سازد؛ اجرا و تأیید L3/L4 کاملاً در گیت محلی باقی می‌ماند. حافظه‌ی فرستاده‌شده به ابر فقط snippetهای consented و حداکثر ۳ مورد + ۲۰۰ کاراکتر با redact خودکار الگوهای کلید API است.
+   - در حالت `OFFLINE` هیچ مسیری به ابر نمی‌رود — حتی با کلید معتبر.
+   - مدل‌های `local_llm`/`lan_openai_compat`/`cloud_research` هنوز نصب/پیاده‌سازی نشده‌اند (عمداً «unavailable» گزارش می‌شوند). تست اتصال و تست حافظه روی دستگاه فیزیکی انجام نشده است.
 
 ## ساختار مخزن
 

@@ -7,6 +7,7 @@ import com.jarvis.assistant.core.database.ConversationEntity
 import com.jarvis.assistant.core.database.MessageEntity
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.datastore.UserPreferences
+import com.jarvis.assistant.core.domain.CloudPromptComposer
 import com.jarvis.assistant.core.domain.ConsentPolicyEngine
 import com.jarvis.assistant.core.domain.JarvisOrchestrator
 import com.jarvis.assistant.core.domain.ProviderFailoverRouter
@@ -19,14 +20,20 @@ import com.jarvis.assistant.core.model.MemoryRepository
 import com.jarvis.assistant.core.model.PlatformType
 import com.jarvis.assistant.core.model.ProposedAction
 import com.jarvis.assistant.core.model.RiskLevel
+import com.jarvis.assistant.core.model.RouteEngine
 import com.jarvis.assistant.core.model.TaskStep
 import com.jarvis.assistant.core.model.TaskStepStatus
+import com.jarvis.assistant.core.security.CloudProviderSlot
+import com.jarvis.assistant.core.security.ProviderKeyStore
 import com.jarvis.assistant.data.ActionLogRepository
 import com.jarvis.assistant.data.AgentActivityTracker
 import com.jarvis.assistant.data.ConsentLeaseManager
 import com.jarvis.assistant.data.PublishRepository
 import com.jarvis.assistant.data.ReminderRepository
+import com.jarvis.assistant.platform.cloud.CloudChatCoordinator
+import com.jarvis.assistant.platform.cloud.CloudCompletion
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
+import com.jarvis.assistant.platform.telemetry.NetworkCapabilityProbe
 import com.jarvis.assistant.platform.voice.AndroidTtsProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +52,21 @@ data class ConversationsUiState(
     val lastLatencyMs: Long? = null,
     val failoverAttemptsSummary: String? = null,
     val isSpeaking: Boolean = false,
+    val aiProviderDialog: AiProviderDialogState = AiProviderDialogState(),
+)
+
+data class AiProviderDialogState(
+    val visible: Boolean = false,
+    val provider: String = "gemini",
+    val geminiModel: String = "gemini-2.5-flash",
+    val openAiBaseUrl: String = "https://api.openai.com/v1",
+    val openAiModel: String = "gpt-4o-mini",
+    /** Transient only — never persisted, cleared whenever the dialog closes or a key is saved. */
+    val apiKey: String = "",
+    val hasSavedKey: Boolean = false,
+    val busy: Boolean = false,
+    val feedback: String? = null,
+    val feedbackIsError: Boolean = false,
 )
 
 @HiltViewModel
@@ -59,6 +81,9 @@ class ConversationsViewModel @Inject constructor(
     private val consentLeaseManager: ConsentLeaseManager,
     private val telemetryMonitor: DeviceTelemetryMonitor,
     private val ttsProvider: AndroidTtsProvider,
+    private val networkProbe: NetworkCapabilityProbe,
+    private val cloudCoordinator: CloudChatCoordinator,
+    private val keyStore: ProviderKeyStore,
 ) : ViewModel() {
 
     private val sessionId = "main-session"
@@ -141,16 +166,20 @@ class ConversationsViewModel @Inject constructor(
                 limit = 3,
             )
 
+            val isSensitive = text.contains("رمز") || text.contains("password", ignoreCase = true)
+            val networkOnline = networkProbe.isOnline()
+            val routerHealth = cloudCoordinator.healthForRouter()
+
             // Efficiency-aware provider failover routing (strictly blocks cloud in Offline mode)
             val routeResult = ProviderFailoverRouter.selectProvider(
                 mode = prefs.routerMode,
-                internetConnected = false, // Honest default until real network transport adapter is wired
-                isSensitive = text.contains("رمز") || text.contains("password", ignoreCase = true),
+                internetConnected = networkOnline,
+                isSensitive = isSensitive,
                 requiresResearch = text.contains("پیدا کن") || text.contains("آخرین") ||
                     text.contains("search", ignoreCase = true) || text.contains("latest", ignoreCase = true),
                 cloudConsentForSensitive = prefs.cloudConsentForSensitive,
                 telemetry = telemetry,
-                healthById = emptyMap(),
+                healthById = routerHealth,
             )
 
             val planId = "plan-${UUID.randomUUID().toString().take(6)}"
@@ -188,8 +217,28 @@ class ConversationsViewModel @Inject constructor(
                 }
             }
 
+            // Cloud BYOM turn: only when the failover router selected a cloud engine.
+            // The LLM never executes tools/apps — it only composes the assistant reply.
+            val isCloudRoute = routeResult.selected.engine == RouteEngine.CLOUD_LLM ||
+                routeResult.selected.engine == RouteEngine.CLOUD_RESEARCH
+            var cloudCompletion: CloudCompletion? = null
+            if (isCloudRoute) {
+                val includeMemory = !isSensitive || prefs.cloudConsentForSensitive
+                val snippets = CloudPromptComposer.snippetsFromMemory(
+                    memories.map { "${it.topic}: ${it.content}" },
+                )
+                val planSummary = plan.steps.joinToString("; ") { "#${it.order}:${it.actionId}->${it.status}" }
+                cloudCompletion = cloudCoordinator.complete(
+                    languageHint = lang,
+                    userText = text,
+                    memorySnippets = snippets,
+                    includeMemory = includeMemory,
+                    planSummary = planSummary,
+                )
+            }
+
             val elapsedMs = (System.currentTimeMillis() - startedMs).coerceAtLeast(1L)
-            val replyText = if (lang == AppLocale.PERSIAN) {
+            val localReply = if (lang == AppLocale.PERSIAN) {
                 if (plan.steps.any { it.status == TaskStepStatus.WAITING_APPROVAL }) {
                     "برنامه ${plan.steps.size} مرحله‌ای آماده شد. مراحل حساس منتظر تأیید صریح شما هستند."
                 } else {
@@ -202,10 +251,21 @@ class ConversationsViewModel @Inject constructor(
                     "Executed ${plan.steps.size}-step pipeline via ${routeResult.decision.providerLabel}."
                 }
             }
-
-            val attemptSummary = routeResult.attempts.joinToString(" → ") {
-                if (it.accepted) "${it.providerId}✓" else "${it.providerId}×"
-            }
+            val replyText = cloudCompletion?.text
+                ?: if (isCloudRoute) {
+                    localReply + if (lang == AppLocale.PERSIAN) {
+                        "\n\n(مسیر ابری در دسترس نبود؛ با قواعد محلی پاسخ داده شد.)"
+                    } else {
+                        "\n\n(Cloud path unavailable; answered by local rules.)"
+                    }
+                } else {
+                    localReply
+                }
+            val routeLabel = cloudCompletion?.providerLabel ?: routeResult.decision.providerLabel
+            val attemptSummary = cloudCompletion?.attemptsSummary
+                ?: routeResult.attempts.joinToString(" → ") {
+                    if (it.accepted) "${it.providerId}✓" else "${it.providerId}×"
+                }
 
             val assistantBubble = ConversationBubble(
                 id = "a-${UUID.randomUUID().toString().take(8)}",
@@ -213,7 +273,7 @@ class ConversationsViewModel @Inject constructor(
                 text = replyText,
                 language = lang,
                 timestampEpochMs = System.currentTimeMillis(),
-                routeLabel = routeResult.decision.providerLabel,
+                routeLabel = routeLabel,
                 latencyMs = elapsedMs,
                 taskPlan = plan,
                 retrievedMemoryTopics = memories.map { it.topic },
@@ -238,7 +298,7 @@ class ConversationsViewModel @Inject constructor(
                 it.copy(
                     messages = it.messages + assistantBubble,
                     isProcessing = false,
-                    lastRouteLabel = routeResult.decision.providerLabel,
+                    lastRouteLabel = routeLabel,
                     lastLatencyMs = elapsedMs,
                     failoverAttemptsSummary = attemptSummary,
                 )
@@ -330,6 +390,161 @@ class ConversationsViewModel @Inject constructor(
         }
     }
 
+    fun openAiProviderDialog() {
+        viewModelScope.launch {
+            val prefs = preferences.preferencesFlow.first()
+            val slot = if (prefs.cloudProvider == SLOT_OPENAI) {
+                CloudProviderSlot.OPENAI_COMPAT
+            } else {
+                CloudProviderSlot.GEMINI
+            }
+            _uiState.update {
+                it.copy(
+                    aiProviderDialog = AiProviderDialogState(
+                        visible = true,
+                        provider = prefs.cloudProvider,
+                        geminiModel = prefs.geminiModel,
+                        openAiBaseUrl = prefs.openAiBaseUrl,
+                        openAiModel = prefs.openAiModel,
+                        hasSavedKey = keyStore.hasKey(slot),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun closeAiProviderDialog() {
+        // Resets transient key material and feedback; nothing sensitive survives the dialog.
+        _uiState.update { it.copy(aiProviderDialog = AiProviderDialogState()) }
+    }
+
+    fun onAiProviderChanged(provider: String) {
+        viewModelScope.launch {
+            val slot = if (provider == SLOT_OPENAI) {
+                CloudProviderSlot.OPENAI_COMPAT
+            } else {
+                CloudProviderSlot.GEMINI
+            }
+            val hasKey = keyStore.hasKey(slot)
+            _uiState.update {
+                it.copy(
+                    aiProviderDialog = it.aiProviderDialog.copy(
+                        provider = provider,
+                        hasSavedKey = hasKey,
+                        apiKey = "",
+                        feedback = null,
+                        feedbackIsError = false,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun onAiProviderField(geminiModel: String? = null, openAiBaseUrl: String? = null, openAiModel: String? = null) {
+        _uiState.update {
+            it.copy(
+                aiProviderDialog = it.aiProviderDialog.copy(
+                    geminiModel = geminiModel ?: it.aiProviderDialog.geminiModel,
+                    openAiBaseUrl = openAiBaseUrl ?: it.aiProviderDialog.openAiBaseUrl,
+                    openAiModel = openAiModel ?: it.aiProviderDialog.openAiModel,
+                ),
+            )
+        }
+    }
+
+    fun onAiApiKeyChanged(rawKey: String) {
+        _uiState.update { it.copy(aiProviderDialog = it.aiProviderDialog.copy(apiKey = rawKey)) }
+    }
+
+    fun saveAiProvider() {
+        viewModelScope.launch {
+            val dialog = _uiState.value.aiProviderDialog
+            val slot = selectedSlot(dialog.provider)
+            _uiState.update { it.copy(aiProviderDialog = it.aiProviderDialog.copy(busy = true)) }
+            preferences.setCloudProvider(dialog.provider)
+            preferences.setGeminiModel(dialog.geminiModel.trim())
+            preferences.setOpenAiBaseUrl(dialog.openAiBaseUrl.trim())
+            preferences.setOpenAiModel(dialog.openAiModel.trim())
+            // Empty key field means "keep the saved key" — never silently wipe it.
+            if (dialog.apiKey.isNotBlank()) {
+                keyStore.saveKey(slot, dialog.apiKey)
+            }
+            val hasKey = keyStore.hasKey(slot)
+            val isPersian = preferences.preferencesFlow.first().locale == AppLocale.PERSIAN
+            val message = if (isPersian) {
+                "تنظیمات سرویس هوش مصنوعی ذخیره شد."
+            } else {
+                "Provider configuration saved."
+            }
+            _uiState.update {
+                it.copy(
+                    aiProviderDialog = it.aiProviderDialog.copy(
+                        busy = false,
+                        apiKey = "",
+                        hasSavedKey = hasKey,
+                        feedback = message,
+                        feedbackIsError = false,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun clearAiProviderKey() {
+        viewModelScope.launch {
+            val dialog = _uiState.value.aiProviderDialog
+            val slot = selectedSlot(dialog.provider)
+            keyStore.clearKey(slot)
+            val isPersian = preferences.preferencesFlow.first().locale == AppLocale.PERSIAN
+            val message = if (isPersian) {
+                "کلید API ذخیره‌شده پاک شد."
+            } else {
+                "Saved API key cleared."
+            }
+            _uiState.update {
+                it.copy(
+                    aiProviderDialog = it.aiProviderDialog.copy(
+                        apiKey = "",
+                        hasSavedKey = false,
+                        feedback = message,
+                        feedbackIsError = false,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun testAiProvider() {
+        viewModelScope.launch {
+            val dialog = _uiState.value.aiProviderDialog
+            val slot = selectedSlot(dialog.provider)
+            _uiState.update { it.copy(aiProviderDialog = it.aiProviderDialog.copy(busy = true, feedback = null)) }
+            val (ok, detail) = cloudCoordinator.testConnection(slot)
+            val isPersian = preferences.preferencesFlow.first().locale == AppLocale.PERSIAN
+            val message = when {
+                ok -> (if (isPersian) "اتصال موفق بود: " else "Connection OK: ") + detail
+                detail == "no-key" -> if (isPersian) {
+                    "ابتدا کلید را ذخیره کن."
+                } else {
+                    "Save a key first."
+                }
+                else -> (if (isPersian) "اتصال ناموفق: " else "Connection failed: ") + detail
+            }
+            _uiState.update {
+                it.copy(
+                    aiProviderDialog = it.aiProviderDialog.copy(
+                        busy = false,
+                        feedback = message,
+                        feedbackIsError = !ok,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun selectedSlot(provider: String): CloudProviderSlot =
+        if (provider == SLOT_OPENAI) CloudProviderSlot.OPENAI_COMPAT else CloudProviderSlot.GEMINI
+
     fun speakMessage(text: String, locale: AppLocale) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSpeaking = true) }
@@ -384,5 +599,9 @@ class ConversationsViewModel @Inject constructor(
                 if (lang == AppLocale.PERSIAN) "مرحله محلی با موفقیت بررسی شد" else "Local step verified"
             }
         }
+    }
+
+    private companion object {
+        const val SLOT_OPENAI = "openai_compat"
     }
 }
