@@ -1,0 +1,73 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'JarvisAndroid/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Assemble debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # ubuntu-latest runners ship with the Android SDK preinstalled at
+      # ANDROID_HOME (/usr/local/lib/android/sdk). We only install the
+      # exact platform/build-tools we need and accept licenses explicitly.
+      - name: Install Android SDK platform 35
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Run core-domain unit tests
+        working-directory: JarvisAndroid
+        run: gradle :core-domain:test --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        working-directory: JarvisAndroid
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp JarvisAndroid/app/build/outputs/apk/debug/app-debug.apk JarvisAndroid-v0.2.0-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk-debug
+          path: JarvisAndroid-v0.2.0-debug.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release with APK attached
+        if: ${{ github.ref_name == 'arena/7c161656-j-a-r-v-i-s' || github.ref_name == 'main' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APK: JarvisAndroid-v0.2.0-debug.apk
+        run: |
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release upload v0.2.0 "$APK" --clobber
+          else
+            gh release create v0.2.0 "$APK" \
+              --title "Jarvis v0.2.0 (debug APK)" \
+              --notes-file .github/release-notes/v0.2.0.md \
+              --target "$GITHUB_SHA"
+          fi
