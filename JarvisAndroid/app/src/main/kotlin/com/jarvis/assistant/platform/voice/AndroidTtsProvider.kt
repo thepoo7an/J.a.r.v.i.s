@@ -29,11 +29,26 @@ class AndroidTtsProvider @Inject constructor(
     private suspend fun ensureInitialized(): Boolean {
         if (initialized && tts != null) return true
         return suspendCancellableCoroutine { cont ->
-            var engine: TextToSpeech? = null
-            engine = TextToSpeech(context) { status ->
+            val holder = arrayOfNulls<TextToSpeech>(1)
+            var callbackStatus: Int? = null
+            var callbackFiredSync = false
+            val created = TextToSpeech(context) { status ->
                 val ok = status == TextToSpeech.SUCCESS
+                val readyEngine = holder[0]
+                if (readyEngine != null) {
+                    initialized = ok
+                    if (ok) tts = readyEngine
+                    if (cont.isActive) cont.resume(ok)
+                } else {
+                    callbackStatus = status
+                    callbackFiredSync = true
+                }
+            }
+            holder[0] = created
+            if (callbackFiredSync) {
+                val ok = callbackStatus == TextToSpeech.SUCCESS
                 initialized = ok
-                if (ok) tts = engine
+                if (ok) tts = created
                 if (cont.isActive) cont.resume(ok)
             }
         }

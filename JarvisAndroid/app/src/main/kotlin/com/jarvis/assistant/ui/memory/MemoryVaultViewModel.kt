@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -30,14 +31,30 @@ class MemoryVaultViewModel @Inject constructor(
 
     private val searchQuery = MutableStateFlow("")
     private val selectedLayer = MutableStateFlow<MemoryLayer?>(null)
-    private val searchResults = MutableStateFlow<List<MemoryItem>?>(null)
 
-    val uiState: StateFlow<MemoryVaultUiState> = combine(
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val searchSnapshot = combine(
         memoryRepository.observeAll(null),
         searchQuery,
+    ) { allItems, query ->
+        allItems to query
+    }.mapLatest { (allItems, query) ->
+        val hits = if (query.isBlank()) {
+            null
+        } else {
+            memoryRepository.searchConsented(
+                query = query,
+                layers = MemoryLayer.entries.toSet(),
+                limit = 20,
+            )
+        }
+        Triple(allItems, query, hits)
+    }
+
+    val uiState: StateFlow<MemoryVaultUiState> = combine(
+        searchSnapshot,
         selectedLayer,
-        searchResults,
-    ) { allItems, query, layer, bm25Hits ->
+    ) { (allItems, query, bm25Hits), layer ->
         val filtered = if (query.isNotBlank() && bm25Hits != null) {
             bm25Hits.filter { layer == null || it.layer == layer }
         } else {
@@ -58,17 +75,6 @@ class MemoryVaultViewModel @Inject constructor(
 
     fun onSearchQueryChange(query: String) {
         searchQuery.value = query
-        if (query.isBlank()) {
-            searchResults.value = null
-            return
-        }
-        viewModelScope.launch {
-            searchResults.value = memoryRepository.searchConsented(
-                query = query,
-                layers = MemoryLayer.entries.toSet(),
-                limit = 20,
-            )
-        }
     }
 
     fun onLayerSelected(layer: MemoryLayer?) {

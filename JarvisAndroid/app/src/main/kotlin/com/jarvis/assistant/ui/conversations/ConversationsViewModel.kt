@@ -2,6 +2,9 @@ package com.jarvis.assistant.ui.conversations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jarvis.assistant.core.database.ConversationDao
+import com.jarvis.assistant.core.database.ConversationEntity
+import com.jarvis.assistant.core.database.MessageEntity
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.datastore.UserPreferences
 import com.jarvis.assistant.core.domain.ConsentPolicyEngine
@@ -47,6 +50,7 @@ data class ConversationsUiState(
 @HiltViewModel
 class ConversationsViewModel @Inject constructor(
     private val preferences: JarvisPreferences,
+    private val conversationDao: ConversationDao,
     private val memoryRepository: MemoryRepository,
     private val reminderRepository: ReminderRepository,
     private val publishRepository: PublishRepository,
@@ -57,10 +61,32 @@ class ConversationsViewModel @Inject constructor(
     private val ttsProvider: AndroidTtsProvider,
 ) : ViewModel() {
 
+    private val sessionId = "main-session"
     private val _uiState = MutableStateFlow(ConversationsUiState())
     val uiState: StateFlow<ConversationsUiState> = _uiState.asStateFlow()
 
     val latestActivity = activityTracker.events
+
+    init {
+        viewModelScope.launch {
+            val saved = conversationDao.observeMessages(sessionId).first()
+            if (saved.isNotEmpty()) {
+                val restored = saved.map { entity ->
+                    ConversationBubble(
+                        id = entity.id,
+                        role = entity.role,
+                        text = entity.text,
+                        language = AppLocale.entries.firstOrNull { it.tag == entity.language } ?: AppLocale.PERSIAN,
+                        timestampEpochMs = entity.timestamp,
+                        routeLabel = entity.routeEngine,
+                    )
+                }
+                _uiState.update { state ->
+                    if (state.messages.isEmpty()) state.copy(messages = restored) else state
+                }
+            }
+        }
+    }
 
     fun submitGoal(rawText: String) {
         val text = rawText.trim()
@@ -82,6 +108,30 @@ class ConversationsViewModel @Inject constructor(
         viewModelScope.launch {
             val startedMs = System.currentTimeMillis()
             val prefs: UserPreferences = preferences.preferencesFlow.first()
+            conversationDao.upsertConversation(
+                ConversationEntity(
+                    id = sessionId,
+                    title = "Jarvis Session",
+                    mode = prefs.routerMode.name.lowercase(),
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+            conversationDao.insertMessage(
+                MessageEntity(
+                    id = userBubble.id,
+                    conversationId = sessionId,
+                    role = userBubble.role,
+                    text = userBubble.text,
+                    language = userBubble.language.tag,
+                    intent = null,
+                    routeEngine = null,
+                    privacyPolicy = null,
+                    proposedActionJson = null,
+                    actionStatus = null,
+                    timestamp = userBubble.timestampEpochMs,
+                ),
+            )
             val telemetry = telemetryMonitor.capture()
 
             // BM25 + FTS4 consented memory retrieval
@@ -98,7 +148,7 @@ class ConversationsViewModel @Inject constructor(
                 isSensitive = text.contains("رمز") || text.contains("password", ignoreCase = true),
                 requiresResearch = text.contains("پیدا کن") || text.contains("آخرین") ||
                     text.contains("search", ignoreCase = true) || text.contains("latest", ignoreCase = true),
-                cloudConsentForSensitive = false,
+                cloudConsentForSensitive = prefs.cloudConsentForSensitive,
                 telemetry = telemetry,
                 healthById = emptyMap(),
             )
@@ -108,7 +158,7 @@ class ConversationsViewModel @Inject constructor(
                 planId = planId,
                 userGoal = text,
                 route = routeResult.decision,
-                l2AutoConfirm = false, // Safe fail-closed default
+                l2AutoConfirm = prefs.l2AutoConfirm,
                 nowEpochMs = now,
             )
 
@@ -167,6 +217,21 @@ class ConversationsViewModel @Inject constructor(
                 latencyMs = elapsedMs,
                 taskPlan = plan,
                 retrievedMemoryTopics = memories.map { it.topic },
+            )
+            conversationDao.insertMessage(
+                MessageEntity(
+                    id = assistantBubble.id,
+                    conversationId = sessionId,
+                    role = assistantBubble.role,
+                    text = assistantBubble.text,
+                    language = assistantBubble.language.tag,
+                    intent = TaskPlanner.inferPrimaryIntent(plan).name.lowercase(),
+                    routeEngine = assistantBubble.routeLabel,
+                    privacyPolicy = routeResult.decision.privacyPolicy.name.lowercase(),
+                    proposedActionJson = null,
+                    actionStatus = null,
+                    timestamp = assistantBubble.timestampEpochMs,
+                ),
             )
 
             _uiState.update {

@@ -176,9 +176,36 @@ abstract class JarvisDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     """
-                    INSERT INTO `memory_items_fts`(`rowid`, `topic`, `content`, `keywords_json`)
-                    SELECT `rowid`, `topic`, `content`, `keywords_json` FROM `memory_items`
+                    CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_memory_items_fts_BEFORE_UPDATE
+                    BEFORE UPDATE ON `memory_items`
+                    BEGIN DELETE FROM `memory_items_fts` WHERE `docid`=OLD.`rowid`; END
                     """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_memory_items_fts_BEFORE_DELETE
+                    BEFORE DELETE ON `memory_items`
+                    BEGIN DELETE FROM `memory_items_fts` WHERE `docid`=OLD.`rowid`; END
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_memory_items_fts_AFTER_UPDATE
+                    AFTER UPDATE ON `memory_items`
+                    BEGIN INSERT INTO `memory_items_fts`(`docid`, `topic`, `content`, `keywords_json`)
+                    VALUES (NEW.`rowid`, NEW.`topic`, NEW.`content`, NEW.`keywords_json`); END
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_memory_items_fts_AFTER_INSERT
+                    AFTER INSERT ON `memory_items`
+                    BEGIN INSERT INTO `memory_items_fts`(`docid`, `topic`, `content`, `keywords_json`)
+                    VALUES (NEW.`rowid`, NEW.`topic`, NEW.`content`, NEW.`keywords_json`); END
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "INSERT INTO `memory_items_fts`(`memory_items_fts`) VALUES('rebuild')",
                 )
             }
         }

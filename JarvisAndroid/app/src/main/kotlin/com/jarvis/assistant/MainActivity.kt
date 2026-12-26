@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 val prefs by preferences.preferencesFlow.collectAsState(initial = UserPreferences())
                 val memories by memoryRepository.observeAll(null).collectAsState(initial = emptyList())
                 val activities by activityTracker.events.collectAsState()
-                val telemetry = remember { telemetryMonitor.capture() }
+                var telemetry by remember { mutableStateOf(telemetryMonitor.capture()) }
                 val scope = rememberCoroutineScope()
                 val navController = rememberNavController()
                 var hudState by remember { mutableStateOf(HudCoreState.IDLE) }
@@ -95,6 +96,22 @@ class MainActivity : ComponentActivity() {
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route ?: JarvisRoutes.ASSISTANT
                 val layoutDirection = if (prefs.locale.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+                val navigateToTab: (String) -> Unit = { route ->
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+
+                LaunchedEffect(currentRoute) {
+                    if (currentRoute == JarvisRoutes.ASSISTANT) {
+                        telemetry = telemetryMonitor.capture()
+                    }
+                }
 
                 val navItems = remember {
                     listOf(
@@ -120,15 +137,7 @@ class MainActivity : ComponentActivity() {
                                     val selected = currentRoute == item.route
                                     NavigationBarItem(
                                         selected = selected,
-                                        onClick = {
-                                            navController.navigate(item.route) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
+                                        onClick = { navigateToTab(item.route) },
                                         icon = { Icon(item.icon, contentDescription = null) },
                                         label = {
                                             Text(
@@ -176,10 +185,10 @@ class MainActivity : ComponentActivity() {
                                     onSubmitCommand = { text ->
                                         pendingCommand = text
                                         hudState = HudCoreState.THINKING
-                                        navController.navigate(JarvisRoutes.CONVERSATIONS)
+                                        navigateToTab(JarvisRoutes.CONVERSATIONS)
                                     },
                                     onOpenSection = { route ->
-                                        navController.navigate(route)
+                                        navigateToTab(route)
                                     },
                                 )
                             }

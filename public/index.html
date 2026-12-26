@@ -1,0 +1,1654 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jarvis — Personal AI Assistant</title>
+  <style>
+    :root {
+      --bg: #040812;
+      --surface: #060e1b;
+      --surface-hi: #081529;
+      --cyan: #00e5ff;
+      --ice: #7defff;
+      --cyan-muted: rgba(0, 229, 255, 0.40);
+      --hairline: rgba(0, 229, 255, 0.22);
+      --text: #e6faff;
+      --text-2: #8fb7c7;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --green: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-inline: 1px solid rgba(0, 229, 255, 0.08);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.08), transparent 46%),
+        var(--bg);
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--hairline);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 8px; }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 17px;
+      letter-spacing: 3px;
+      color: var(--ice);
+    }
+    .brand-mode {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: rgba(0, 229, 255, 0.8);
+      direction: ltr;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: ltr;
+      text-align: start;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: transparent;
+      border: 1px solid var(--hairline);
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { background: rgba(0, 229, 255, 0.12); border-color: var(--cyan); }
+    .btn-primary {
+      background: var(--cyan);
+      color: var(--bg);
+      border-color: var(--cyan);
+    }
+    .btn-primary:hover { background: var(--ice); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-danger {
+      color: var(--rose);
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.12);
+    }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.24); }
+    .btn-amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.5); }
+    .btn-green { color: var(--green); border-color: rgba(52, 211, 153, 0.5); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+
+    main {
+      flex: 1;
+      padding: 14px 16px 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      padding: 14px;
+    }
+    .panel-hi { background: var(--surface-hi); border-color: var(--cyan-muted); }
+    .panel::before, .panel::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+    .panel::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid rgba(0, 229, 255, 0.72);
+      border-left: 2px solid rgba(0, 229, 255, 0.72);
+    }
+    .panel::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid rgba(0, 229, 255, 0.72);
+      border-right: 2px solid rgba(0, 229, 255, 0.72);
+    }
+
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      background: var(--bg);
+      color: var(--text-2);
+      border: 1px solid transparent;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      color: var(--ice);
+      border-color: rgba(0, 229, 255, 0.65);
+      background: rgba(0, 229, 255, 0.16);
+    }
+
+    .hud-wrap {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+    .hud-wrap canvas {
+      width: 280px;
+      height: 280px;
+      display: block;
+    }
+    .ptt-core {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.55);
+      background: rgba(4, 8, 18, 0.92);
+      color: var(--cyan);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 1.6px;
+    }
+    .ptt-core.listening {
+      border-width: 2px;
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.20);
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
+    }
+    .ptt-core svg { width: 28px; height: 28px; }
+
+    .hud-status {
+      text-align: center;
+      color: var(--ice);
+      font-size: 12px;
+      font-weight: 600;
+      margin: 10px 0 14px;
+      letter-spacing: 0.4px;
+    }
+
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(0, 229, 255, 0.40);
+      background: var(--bg);
+      padding: 6px;
+    }
+    .composer input {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-size: 14px;
+      padding: 6px 8px;
+      outline: none;
+      font-family: inherit;
+    }
+    .composer input::placeholder { color: rgba(143, 183, 199, 0.65); }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .quick-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 4px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--text);
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .quick-tile:hover { border-color: var(--cyan); background: var(--surface-hi); }
+    .quick-tile svg { width: 18px; height: 18px; color: var(--cyan); }
+
+    .strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+    }
+    .strip-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .strip-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .strip-detail { font-size: 10px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      background: rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+      direction: ltr;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 17px; color: var(--ice); }
+    .section-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+    .field-input, .field-textarea, .field-select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .field-input:focus, .field-textarea:focus { border-color: var(--cyan); }
+    .field-textarea { resize: vertical; min-height: 68px; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 6px 11px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .chip.active {
+      color: var(--ice);
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.16);
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .step-box {
+      border: 1px solid var(--hairline);
+      background: var(--bg);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--text-2);
+      font-size: 13px;
+      padding: 20px 12px;
+    }
+
+    .strike { text-decoration: line-through; color: var(--text-2); }
+
+    .banner-note {
+      font-size: 11px;
+      color: var(--text-2);
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid rgba(0, 229, 255, 0.16);
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+    .banner-note code { font-family: var(--mono); color: var(--ice); direction: ltr; display: inline-block; }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .toggle input { accent-color: var(--cyan); width: 16px; height: 16px; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 720px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: var(--surface);
+      border-top: 1px solid var(--hairline);
+      z-index: 30;
+    }
+    nav.bottom-nav button {
+      background: transparent;
+      border: 0;
+      border-top: 2px solid transparent;
+      color: var(--text-2);
+      padding: 9px 2px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    nav.bottom-nav button.active {
+      color: var(--ice);
+      border-top-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.09);
+    }
+    nav.bottom-nav svg { width: 19px; height: 19px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.80);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface-hi);
+      border: 1px solid var(--cyan-muted);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-box h3 { margin: 0; color: var(--ice); font-size: 15px; }
+    .label { font-size: 11px; color: var(--text-2); margin-bottom: 3px; display: block; }
+
+    .mono { font-family: var(--mono); direction: ltr; }
+    .c-cyan { color: var(--cyan); }
+    .c-ice { color: var(--ice); }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+    .c-muted { color: var(--text-2); }
+
+    @media (max-width: 460px) {
+      .quick-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-row">
+        <h1>JARVIS</h1>
+        <span class="brand-mode" id="header-mode">// AUTO</span>
+      </div>
+      <div class="brand-sub" id="header-sub">JarvisAndroid preview · localStorage</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm" id="lang-toggle" type="button">EN</button>
+    </div>
+  </header>
+
+  <main id="app-main"></main>
+
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+  <div id="modal-root"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'jarvis_android_preview_state_v1';
+
+      const ICONS = {
+        assistant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>',
+        conversations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+        capabilities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        publish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+        memory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12"/><path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/></svg>',
+        mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
+        micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 1l22 22M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23M12 19v3M8 22h8"/></svg>',
+        alarm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3L2 6M22 6l-3-3"/></svg>',
+        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+      };
+
+      const I18N = {
+        fa: {
+          dir: 'rtl',
+          langBtn: 'EN',
+          nav: { assistant: 'Jarvis', conversations: 'گفتگو', capabilities: 'کنترل', publish: 'Publish', calendar: 'تقویم', memory: 'حافظه' },
+          modes: { OFFLINE: 'آفلاین', AUTO: 'خودکار', ONLINE: 'آنلاین' },
+          hudStandby: 'آماده دریافت فرمان — با صدا لمس کنید',
+          hudListening: 'در حال شنیدن فرمان صوتی…',
+          hudThinking: 'در حال همگام‌سازی و پردازش…',
+          hudSpeaking: 'در حال پاسخ‌گویی…',
+          commandHint: 'فرمان خود را بنویسید (مثلاً: پیدا کن … بعد یادآور بذار)…',
+          execute: 'اجرا',
+          quickRemind: 'یادآور',
+          quickResearch: 'تحقیق',
+          quickDevice: 'کنترل گوشی',
+          quickMemory: 'حافظه',
+          quickPublish: 'Publish',
+          chatTitle: 'پایپ‌لاین وظایف و گفتگو',
+          chatEmpty: 'یک فرمان یا هدف چندمرحله‌ای بنویسید (مثلاً: خلاصه کن سپس یادآور بذار بعد پست را زمان‌بندی کن).',
+          approve: 'تأیید و اجرا',
+          approveL4: 'تأیید صریح L4',
+          cancel: 'انصراف',
+          save: 'ذخیره',
+          speak: 'پخش صدا',
+          stop: 'توقف',
+          capTitle: 'امنیت و کنترل زنده',
+          capSub: 'رضایت زمان‌دار · وضعیت مخزن اندروید · کلید توقف فوری',
+          killSwitch: 'توقف اضطراری (KILL SWITCH) — لغو تمام مجوزها',
+          consentTitle: 'مجوزهای موقت دسترسی‌های حساس',
+          l2Auto: 'تأیید خودکار اقدامات غیرحساس L2 (هرگز L3/L4 را دور نمی‌زند)',
+          revoke: 'لغو مجوز',
+          activityTitle: 'فعالیت زنده ایجنت',
+          auditTitle: 'لاگ دائمی بررسی امنیتی',
+          pubTitle: 'ماژول Publish',
+          pubSub: 'زمان‌بند یکپارچه · یادآور خودکار ۳۰ دقیقه قبل · آرشیو نرم با حفظ تاریخچه',
+          pubNew: 'جدید',
+          pubSearch: 'جستجو در عنوان، توضیح یا برچسب…',
+          pubEmpty: 'موردی با این فیلتر پیدا نشد.',
+          pubHistory: 'تاریخچه تغییرناپذیر انتشار',
+          pubSchedule: 'زمان‌بندی',
+          pubScheduleTitle: 'زمان‌بندی انتشار',
+          pubReminderNote: 'به‌صورت خودکار یک یادآور برای ۳۰ دقیقه قبل در تقویم ثبت می‌شود.',
+          pubArchive: 'آرشیو',
+          pubRestore: 'بازیابی',
+          filters: { ACTIVE: 'فعال', SCHEDULED: 'زمان‌بندی‌شده', ARCHIVED: 'آرشیو', ALL: 'همه' },
+          calTitle: 'تقویم و یادآورها',
+          calAdd: 'یادآور',
+          calEmpty: 'هنوز زمان‌بندی یا یادآوری ثبت نشده است.',
+          memTitle: 'حافظه شخصی (4 لایه + BM25)',
+          memSearch: 'جستجو در حافظه‌های مجاز (ارقام فارسی نرمال می‌شوند)…',
+          memEmpty: 'موردی در حافظه پیدا نشد.',
+          memAddTitle: 'افزودن حافظه محلی',
+          consentOn: 'مجاز برای بازیابی',
+          consentOff: 'مسدود از بازیابی',
+          fieldTitle: 'عنوان',
+          fieldDesc: 'توضیحات',
+          fieldTags: 'برچسب‌ها (جداشده با کاما)',
+          fieldHours: 'چند ساعت دیگر',
+          all: 'همه',
+          previewNotice: 'پیش‌نمایش زنده و سبک مرورگر منطبق با ۶ ماژول ',
+        },
+        en: {
+          dir: 'ltr',
+          langBtn: 'FA',
+          nav: { assistant: 'Jarvis', conversations: 'Chat', capabilities: 'Control', publish: 'Publish', calendar: 'Calendar', memory: 'Memory' },
+          modes: { OFFLINE: 'Offline', AUTO: 'Auto', ONLINE: 'Online' },
+          hudStandby: 'STANDBY — TAP CORE OR SPEAK',
+          hudListening: 'LISTENING...',
+          hudThinking: 'SYNCHRONIZING...',
+          hudSpeaking: 'RESPONDING...',
+          commandHint: 'Enter command (e.g., Search X then set reminder)…',
+          execute: 'Run',
+          quickRemind: 'Reminder',
+          quickResearch: 'Research',
+          quickDevice: 'Device',
+          quickMemory: 'Memory',
+          quickPublish: 'Publish',
+          chatTitle: 'Task Pipeline & Chat',
+          chatEmpty: 'Enter a single or compound goal (e.g., Summarize notes then set reminder then schedule post).',
+          approve: 'Approve',
+          approveL4: 'Explicit Approve L4',
+          cancel: 'Cancel',
+          save: 'Save',
+          speak: 'Speak',
+          stop: 'Stop',
+          capTitle: 'Security & Live Control',
+          capSub: 'Time-limited consent · Android workspace info · Kill switch',
+          killSwitch: 'EMERGENCY KILL SWITCH — REVOKE ALL LEASES',
+          consentTitle: 'Time-Limited Sensitive Leases',
+          l2Auto: 'Auto-confirm non-sensitive L2 actions (never bypasses L3/L4)',
+          revoke: 'Revoke',
+          activityTitle: 'Live Agent Activity',
+          auditTitle: 'Persistent Audit Trail',
+          pubTitle: 'Publish Module',
+          pubSub: 'Integrated scheduler · -30m linked reminder · soft-archive history',
+          pubNew: 'New',
+          pubSearch: 'Search title, description, or tag…',
+          pubEmpty: 'No items match this filter yet.',
+          pubHistory: 'Immutable Publish History',
+          pubSchedule: 'Schedule',
+          pubScheduleTitle: 'Schedule Publish',
+          pubReminderNote: 'Automatically creates a linked reminder 30 minutes prior in Calendar.',
+          pubArchive: 'Archive',
+          pubRestore: 'Restore',
+          filters: { ACTIVE: 'Active', SCHEDULED: 'Scheduled', ARCHIVED: 'Archived', ALL: 'All' },
+          calTitle: 'Calendar & Reminders',
+          calAdd: 'Reminder',
+          calEmpty: 'No scheduled items or reminders yet.',
+          memTitle: 'Memory Vault (4-Layer + BM25)',
+          memSearch: 'Search consented memories (Persian digits normalized)…',
+          memEmpty: 'No matching memory items.',
+          memAddTitle: 'Add Local Memory',
+          consentOn: 'Consent granted',
+          consentOff: 'Excluded from retrieval',
+          fieldTitle: 'Title',
+          fieldDesc: 'Description',
+          fieldTags: 'Tags (comma-separated)',
+          fieldHours: 'Hours from now',
+          all: 'All',
+          previewNotice: 'Lightweight live browser preview mirroring all 6 modules of ',
+        },
+      };
+
+      const SENSITIVE_PERMS = ['ACCESSIBILITY_SERVICE', 'NOTIFICATION_LISTENER', 'MEDIA_PROJECTION'];
+      const MEMORY_LAYERS = ['SHORT_TERM', 'LONG_TERM', 'EPISODIC', 'SEMANTIC'];
+      const PLATFORMS = ['instagram', 'tiktok', 'youtube_shorts', 'x_twitter', 'linkedin'];
+
+      function uid(prefix) {
+        return prefix + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function normalizeDigits(str) {
+        const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' };
+        return String(str || '').replace(/[۰-۹٠-٩]/g, d => map[d] || d);
+      }
+
+      function tokenize(text) {
+        return normalizeDigits(text).toLowerCase().split(/[\s،,.:;!?()\[\]{}"']+/).filter(w => w.length >= 2);
+      }
+
+      function rankMemories(query, items) {
+        const qTerms = [...new Set(tokenize(query))];
+        const eligible = items.filter(m => m.consentGranted);
+        if (!qTerms.length || !eligible.length) return [];
+        const docs = eligible.map(item => ({ item, tokens: tokenize(item.topic + ' ' + item.topic + ' ' + item.content + ' ' + (item.keywords || []).join(' ')) }));
+        const N = docs.length;
+        const avgDl = docs.reduce((a, d) => a + d.tokens.length, 0) / Math.max(1, N);
+        return docs
+          .map(({ item, tokens }) => {
+            const dl = Math.max(1, tokens.length);
+            const tfMap = {};
+            for (const t of tokens) tfMap[t] = (tfMap[t] || 0) + 1;
+            let score = 0;
+            for (const term of qTerms) {
+              const tf = tfMap[term] || 0;
+              if (!tf) continue;
+              const df = docs.filter(d => d.tokens.includes(term)).length;
+              const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+              score += idf * ((tf * 2.5) / (tf + 1.5 * (0.25 + 0.75 * (dl / Math.max(1, avgDl)))));
+            }
+            return { item, score };
+          })
+          .filter(x => x.score > 0)
+          .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt)
+          .map(x => x.item);
+      }
+
+      function defaultState() {
+        const leases = {};
+        for (const p of SENSITIVE_PERMS) leases[p] = { permission: p, expiresAt: null, killedManually: false };
+        return {
+          locale: 'fa',
+          route: 'assistant',
+          routerMode: 'AUTO',
+          l2AutoConfirm: false,
+          memories: [],
+          contents: [],
+          schedules: [],
+          reminders: [],
+          publishHistory: [],
+          messages: [],
+          activities: [],
+          auditLogs: [],
+          leases,
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultState(), parsed);
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let hudState = 'IDLE'; // IDLE | LISTENING | THINKING | SPEAKING
+      let serverStatus = { kotlinFiles: 42, version: '0.2.0' };
+      let memSearch = '';
+      let memLayer = 'ALL';
+      let pubSearch = '';
+      let pubFilter = 'ACTIVE';
+      let recognition = null;
+      let hudRaf = null;
+      let hudStartTime = performance.now();
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function t() { return I18N[state.locale] || I18N.fa; }
+
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function phaseColor(phase) {
+        if (phase === 'VERIFIED') return 'var(--green)';
+        if (phase === 'WAITING_APPROVAL') return 'var(--amber)';
+        if (phase === 'BLOCKED' || phase === 'EXPIRED') return 'var(--rose)';
+        return 'var(--cyan)';
+      }
+
+      function emitActivity(label, risk, phase, detail) {
+        state.activities.unshift({ id: uid('act'), label, risk, phase, detail, ts: Date.now() });
+        state.activities = state.activities.slice(0, 30);
+        save();
+      }
+
+      function appendAudit(label, risk, status, note) {
+        state.auditLogs.unshift({ id: uid('log'), label, risk, status, note, ts: Date.now() });
+        state.auditLogs = state.auditLogs.slice(0, 40);
+        save();
+      }
+
+      function formatTime(epoch) {
+        try { return new Date(epoch).toLocaleString(state.locale === 'fa' ? 'fa-IR' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }); }
+        catch { return new Date(epoch).toISOString(); }
+      }
+
+      function classifySegment(seg) {
+        const norm = normalizeDigits(seg).toLowerCase();
+        if (/پرداخت|قبض|payment|pay |transfer|حذف کامل|delete all/.test(norm)) return { actionId: 'payment_action', risk: 'L4' };
+        if (/(منتشر|زمان|publish|schedule|پست)/.test(norm) && /(منتشر|زمان|publish|schedule|پست|reel|instagram|اینستاگرام)/.test(norm)) return { actionId: 'schedule_publish', risk: 'L3' };
+        if (/یادآور|remind|alarm/.test(norm)) return { actionId: 'create_reminder', risk: 'L2' };
+        if (/یادت باشه|حافظه|remember|save note/.test(norm)) return { actionId: 'save_memory', risk: 'L2' };
+        if (/باز کن|open /.test(norm)) return { actionId: 'open_app', risk: 'L1' };
+        if (/پیدا کن|تحقیق|جستجو|مقایسه|آخرین|search|find|research|compare|latest/.test(norm)) return { actionId: 'read_research', risk: 'L0' };
+        if (/خلاصه|لیست|summary|summarize|list/.test(norm)) return { actionId: 'summary_local', risk: 'L0' };
+        return { actionId: 'read_answer', risk: 'L0' };
+      }
+
+      function executeStepEffect(step) {
+        const now = Date.now();
+        if (step.actionId === 'create_reminder') {
+          state.reminders.push({
+            id: uid('rem'),
+            title: step.title.slice(0, 80),
+            triggerAt: now + 2 * 3600000,
+            scheduleId: null,
+            completed: false,
+            source: 'manual',
+          });
+          return state.locale === 'fa' ? 'یادآور در تقویم ثبت شد' : 'Reminder added to Calendar';
+        }
+        if (step.actionId === 'schedule_publish') {
+          const cid = uid('cnt');
+          const schId = uid('sch');
+          const scheduledAt = now + 24 * 3600000;
+          state.contents.unshift({ id: cid, title: step.title.slice(0, 60), description: 'Planned via Task Pipeline', tags: ['pipeline'], status: 'SCHEDULED', isArchived: false, createdAt: now, updatedAt: now });
+          state.schedules.push({ id: schId, contentId: cid, platform: 'instagram', scheduledAt, reminderOffsetMin: 30 });
+          state.reminders.push({ id: uid('rem'), title: step.title.slice(0, 60) + ' (instagram)', triggerAt: scheduledAt - 30 * 60000, scheduleId: schId, completed: false, source: 'publish' });
+          state.publishHistory.unshift({ id: uid('hist'), contentId: cid, titleSnapshot: step.title.slice(0, 60), platform: 'instagram', eventType: 'scheduled', ts: now });
+          return state.locale === 'fa' ? 'زمان‌بندی انتشار + یادآور ۳۰ دقیقه قبل ثبت شد' : 'Scheduled with -30m linked reminder';
+        }
+        if (step.actionId === 'save_memory') {
+          state.memories.unshift({
+            id: uid('mem'),
+            layer: 'LONG_TERM',
+            topic: step.title.slice(0, 32),
+            content: step.title,
+            keywords: tokenize(step.title).slice(0, 5),
+            consentGranted: true,
+            createdAt: now,
+            updatedAt: now,
+          });
+          return state.locale === 'fa' ? 'در حافظه محلی ذخیره شد' : 'Saved to local Memory Vault';
+        }
+        return state.locale === 'fa' ? 'مرحله محلی بررسی شد' : 'Local step verified';
+      }
+
+      function submitGoal(rawText) {
+        const text = rawText.trim();
+        if (!text) return;
+        stopSpeaking();
+        const now = Date.now();
+        const userMsg = { id: uid('u'), role: 'user', text, ts: now };
+        state.messages.push(userMsg);
+
+        const memHits = rankMemories(text, state.memories).slice(0, 3);
+        const parts = text.split(/\s+(?:بعد|سپس|و بعد|و سپس|then|and then)\s+/i).map(s => s.trim()).filter(Boolean);
+        const segments = parts.length ? parts : [text];
+
+        const steps = segments.map((seg, idx) => {
+          const { actionId, risk } = classifySegment(seg);
+          const needsConfirm = risk === 'L3' || risk === 'L4' || (risk === 'L2' && !state.l2AutoConfirm);
+          return {
+            id: uid('stp'),
+            order: idx + 1,
+            title: seg,
+            actionId,
+            risk,
+            requiresConfirmation: needsConfirm,
+            status: 'PENDING',
+            note: '',
+          };
+        });
+
+        let waiting = false;
+        for (const step of steps) {
+          if (step.requiresConfirmation) {
+            step.status = 'WAITING_APPROVAL';
+            waiting = true;
+            emitActivity(step.title, step.risk, 'WAITING_APPROVAL', state.locale === 'fa' ? 'منتظر تأیید صریح کاربر' : 'Awaiting explicit approval');
+            break;
+          } else {
+            step.note = executeStepEffect(step);
+            step.status = 'VERIFIED';
+          }
+        }
+
+        const routeLabel = state.routerMode === 'OFFLINE' ? 'Local Rule Engine (Offline)' : 'Local Rule Engine (' + state.routerMode + ')';
+        const replyText = state.locale === 'fa'
+          ? (waiting ? `برنامه ${steps.length} مرحله‌ای آماده شد. مراحل حساس منتظر تأیید صریح شما هستند.` : `برنامه ${steps.length} مرحله‌ای با مسیر «${routeLabel}» اجرا و بررسی شد.`)
+          : (waiting ? `Prepared ${steps.length}-step pipeline. Sensitive steps paused for explicit approval.` : `Executed ${steps.length}-step pipeline via ${routeLabel}.`);
+
+        if (!waiting) emitActivity(`Pipeline (${steps.length})`, 'L0', 'VERIFIED', routeLabel);
+        state.messages.push({ id: uid('a'), role: 'assistant', text: replyText, routeLabel, steps, memTopics: memHits.map(m => m.topic), ts: Date.now() });
+        state.route = 'conversations';
+        hudState = 'IDLE';
+        save();
+        render();
+      }
+
+      function approveStep(msgId, stepId) {
+        const msg = state.messages.find(m => m.id === msgId);
+        if (!msg || !msg.steps) return;
+        const step = msg.steps.find(s => s.id === stepId);
+        if (!step) return;
+        step.note = executeStepEffect(step);
+        step.status = 'VERIFIED';
+        appendAudit(step.title, step.risk, 'confirmed', step.note);
+        emitActivity(step.title, step.risk, 'VERIFIED', step.note);
+        // Advance next pending step
+        const idx = msg.steps.indexOf(step);
+        for (let i = idx + 1; i < msg.steps.length; i++) {
+          const next = msg.steps[i];
+          if (next.status !== 'PENDING') break;
+          if (next.requiresConfirmation) {
+            next.status = 'WAITING_APPROVAL';
+            emitActivity(next.title, next.risk, 'WAITING_APPROVAL', 'Awaiting explicit approval');
+            break;
+          } else {
+            next.note = executeStepEffect(next);
+            next.status = 'VERIFIED';
+          }
+        }
+        save();
+        render();
+      }
+
+      function rejectStep(msgId, stepId) {
+        const msg = state.messages.find(m => m.id === msgId);
+        if (!msg || !msg.steps) return;
+        const step = msg.steps.find(s => s.id === stepId);
+        if (!step) return;
+        step.status = 'SKIPPED';
+        step.note = state.locale === 'fa' ? 'توسط کاربر لغو شد' : 'Cancelled by user';
+        appendAudit(step.title, step.risk, 'denied', step.note);
+        emitActivity(step.title, step.risk, 'BLOCKED', step.note);
+        const idx = msg.steps.indexOf(step);
+        for (let i = idx + 1; i < msg.steps.length; i++) {
+          if (msg.steps[i].status === 'PENDING') {
+            msg.steps[i].status = 'SKIPPED';
+            msg.steps[i].note = 'Skipped upstream';
+          }
+        }
+        save();
+        render();
+      }
+
+      function speakText(text) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = state.locale === 'fa' ? 'fa-IR' : 'en-US';
+        u.onstart = () => { hudState = 'SPEAKING'; };
+        u.onend = () => { hudState = 'IDLE'; };
+        window.speechSynthesis.speak(u);
+      }
+
+      function stopSpeaking() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (hudState === 'SPEAKING') hudState = 'IDLE';
+      }
+
+      function toggleVoice() {
+        stopSpeaking();
+        if (hudState === 'LISTENING') {
+          hudState = 'IDLE';
+          if (recognition) { try { recognition.stop(); } catch {} }
+          render();
+          return;
+        }
+        hudState = 'LISTENING';
+        render();
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec && state.routerMode !== 'OFFLINE') {
+          try {
+            recognition = new SpeechRec();
+            recognition.lang = state.locale === 'fa' ? 'fa-IR' : 'en-US';
+            recognition.interimResults = false;
+            recognition.onresult = (e) => {
+              const transcript = e.results?.[0]?.[0]?.transcript || '';
+              hudState = 'IDLE';
+              if (transcript) submitGoal(transcript);
+              else render();
+            };
+            recognition.onerror = () => { hudState = 'IDLE'; render(); };
+            recognition.onend = () => { if (hudState === 'LISTENING') { hudState = 'IDLE'; render(); } };
+            recognition.start();
+          } catch {
+            hudState = 'IDLE';
+            render();
+          }
+        }
+      }
+
+      function drawHudLoop() {
+        const canvas = document.getElementById('jarvis-hud-canvas');
+        if (!canvas) { hudRaf = null; return; }
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssSize = 280;
+        if (canvas.width !== cssSize * dpr) {
+          canvas.width = cssSize * dpr;
+          canvas.height = cssSize * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssSize, cssSize);
+
+        const elapsed = (performance.now() - hudStartTime) / 1000;
+        const speedMult = hudState === 'LISTENING' ? 3.8 : hudState === 'THINKING' ? 3.0 : hudState === 'SPEAKING' ? 3.4 : 1.0;
+        const cw = (elapsed * 0.2 * speedMult);
+        const ccw = -(elapsed * 0.27 * speedMult);
+        const wavePhase = elapsed * (hudState === 'LISTENING' ? 6.5 : 2.1);
+
+        const cx = cssSize / 2, cy = cssSize / 2, maxR = cssSize / 2;
+
+        // Ambient glow
+        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.92);
+        g.addColorStop(0, hudState === 'LISTENING' ? 'rgba(0,229,255,0.28)' : 'rgba(0,229,255,0.16)');
+        g.addColorStop(0.55, 'rgba(0,229,255,0.04)');
+        g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, maxR * 0.92, 0, Math.PI * 2); ctx.fill();
+
+        // Outer hairline calibration arcs
+        const outerR = maxR * 0.94;
+        ctx.strokeStyle = 'rgba(0,229,255,0.34)';
+        ctx.lineWidth = 1;
+        [[22, 96], [152, 88], [268, 76]].forEach(([s, sw]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, outerR, (s - 90) * Math.PI / 180, (s + sw - 90) * Math.PI / 180);
+          ctx.stroke();
+        });
+
+        // 72 rotating degree ticks
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(cw);
+        for (let i = 0; i < 72; i++) {
+          const rad = (i * 5 - 90) * Math.PI / 180;
+          const isMajor = i % 6 === 0, isMid = i % 3 === 0;
+          const inner = maxR * (isMajor ? 0.76 : isMid ? 0.78 : 0.795);
+          const outer = maxR * 0.825;
+          ctx.strokeStyle = `rgba(0,229,255,${isMajor ? 0.82 : isMid ? 0.48 : 0.24})`;
+          ctx.lineWidth = isMajor ? 1.6 : 0.9;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(rad) * inner, Math.sin(rad) * inner);
+          ctx.lineTo(Math.cos(rad) * outer, Math.sin(rad) * outer);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 56 radial wave bars
+        const waveBase = maxR * 0.70;
+        const amp = maxR * (hudState === 'LISTENING' ? 0.11 : hudState === 'SPEAKING' ? 0.095 : 0.038);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.8;
+        for (let i = 0; i < 56; i++) {
+          const rad = (i * 360 / 56 - 90) * Math.PI / 180;
+          const env = 0.45 + 0.55 * Math.abs(Math.sin(i * 0.24 + wavePhase));
+          const mod = Math.abs(Math.cos(i * 0.7 - wavePhase * 2) * 0.6 + Math.sin(i * 1.1 + wavePhase) * 0.4);
+          const len = maxR * 0.015 + amp * env * mod;
+          ctx.strokeStyle = `rgba(0,229,255,${Math.min(1, 0.28 + mod * 0.62)})`;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * waveBase, cy + Math.sin(rad) * waveBase);
+          ctx.lineTo(cx + Math.cos(rad) * (waveBase + len), cy + Math.sin(rad) * (waveBase + len));
+          ctx.stroke();
+        }
+
+        // Crosshair reticle
+        const cut = maxR * 0.26, arm = maxR * 0.87;
+        ctx.strokeStyle = 'rgba(0,229,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy - cut);
+        ctx.moveTo(cx, cy + cut); ctx.lineTo(cx, cy + arm);
+        ctx.moveTo(cx - arm, cy); ctx.lineTo(cx - cut, cy);
+        ctx.moveTo(cx + cut, cy); ctx.lineTo(cx + arm, cy);
+        ctx.stroke();
+
+        // Counter-rotating heavy arcs
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ccw);
+        ctx.strokeStyle = 'rgba(0,229,255,0.85)';
+        ctx.lineCap = 'butt';
+        [[10, 102, 5.2], [134, 64, 3.0], [218, 86, 5.2], [322, 30, 2.2]].forEach(([s, sw, w]) => {
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.arc(0, 0, maxR * 0.62, (s - 90) * Math.PI / 180, (s + sw - 90) * Math.PI / 180);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Dashed gear ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(cw);
+        ctx.strokeStyle = 'rgba(125,239,255,0.50)';
+        ctx.lineWidth = 4.2;
+        ctx.setLineDash([16, 8, 5, 8]);
+        ctx.beginPath(); ctx.arc(0, 0, maxR * 0.54, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Inner iris arcs
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ccw * 1.25);
+        ctx.strokeStyle = 'rgba(125,239,255,0.86)';
+        ctx.lineWidth = 2.4;
+        [[0, 74], [104, 74], [200, 86], [312, 32]].forEach(([s, sw]) => {
+          ctx.beginPath();
+          ctx.arc(0, 0, maxR * 0.45, (s - 90) * Math.PI / 180, (s + sw - 90) * Math.PI / 180);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(0,229,255,0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, cy, maxR * 0.34, 0, Math.PI * 2); ctx.stroke();
+
+        hudRaf = requestAnimationFrame(drawHudLoop);
+      }
+
+      function renderStrip(event) {
+        if (!event) return '';
+        const col = phaseColor(event.phase);
+        return `
+          <div class="strip" style="border-color:${col}">
+            <div class="strip-info">
+              <span class="dot" style="background:${col}"></span>
+              <div style="min-width:0">
+                <div class="strip-title">${escapeHtml(event.label)}</div>
+                <div class="strip-detail">${escapeHtml(event.detail)}</div>
+              </div>
+            </div>
+            <span class="tag" style="color:${col}">${escapeHtml(event.phase)}</span>
+          </div>`;
+      }
+
+      function openModal(html, onBind) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `<div class="modal-backdrop" id="modal-bg"><div class="modal-box">${html}</div></div>`;
+        document.getElementById('modal-bg').addEventListener('click', e => {
+          if (e.target.id === 'modal-bg') closeModal();
+        });
+        onBind();
+      }
+
+      function closeModal() {
+        document.getElementById('modal-root').innerHTML = '';
+      }
+
+      function renderAssistant() {
+        const tr = t();
+        const statusText = hudState === 'LISTENING' ? tr.hudListening : hudState === 'THINKING' ? tr.hudThinking : hudState === 'SPEAKING' ? tr.hudSpeaking : tr.hudStandby;
+        const badge = hudState === 'LISTENING' ? 'ACTIVE' : hudState === 'THINKING' ? 'SYNC' : hudState === 'SPEAKING' ? 'VOICE' : 'PTT';
+        return `
+          <section class="panel">
+            <div class="mode-bar">
+              ${['OFFLINE', 'AUTO', 'ONLINE'].map(m => `<button class="mode-btn ${state.routerMode === m ? 'active' : ''}" data-mode="${m}">${tr.modes[m]}</button>`).join('')}
+            </div>
+            <div class="hud-wrap">
+              <canvas id="jarvis-hud-canvas"></canvas>
+              <button class="ptt-core ${hudState === 'LISTENING' ? 'listening' : ''}" id="ptt-btn" type="button">
+                ${hudState === 'LISTENING' ? ICONS.micOff : ICONS.mic}
+                <span>${badge}</span>
+              </button>
+            </div>
+            <div class="hud-status">${escapeHtml(statusText)}</div>
+            <form class="composer" id="hud-form">
+              <input id="hud-input" type="text" placeholder="${escapeHtml(tr.commandHint)}" />
+              <button class="btn btn-primary" type="submit">${escapeHtml(tr.execute)}</button>
+            </form>
+          </section>
+          <div class="quick-grid">
+            <button class="quick-tile" data-nav="calendar">${ICONS.alarm}<span>${tr.quickRemind}</span></button>
+            <button class="quick-tile" data-nav="conversations">${ICONS.search}<span>${tr.quickResearch}</span></button>
+            <button class="quick-tile" data-nav="capabilities">${ICONS.capabilities}<span>${tr.quickDevice}</span></button>
+            <button class="quick-tile" data-nav="memory">${ICONS.memory}<span>${tr.quickMemory}</span></button>
+            <button class="quick-tile" data-nav="publish">${ICONS.publish}<span>${tr.quickPublish}</span></button>
+          </div>
+          ${renderStrip(state.activities[0])}
+          <div class="banner-note">${tr.previewNotice}<code>JarvisAndroid/</code> (${escapeHtml(serverStatus.kotlinFiles)} Kotlin · v${escapeHtml(serverStatus.version)}).</div>
+        `;
+      }
+
+      function renderConversations() {
+        const tr = t();
+        const msgs = state.messages.map(m => {
+          const isUser = m.role === 'user';
+          const stepsHtml = (m.steps || []).map(st => {
+            const col = st.status === 'VERIFIED' ? 'var(--green)' : st.status === 'WAITING_APPROVAL' ? 'var(--amber)' : st.status === 'SKIPPED' ? 'var(--rose)' : 'var(--text-2)';
+            const actions = st.status === 'WAITING_APPROVAL' ? `
+              <div class="row-wrap">
+                <button class="btn btn-primary btn-sm" data-approve="${m.id}:${st.id}">${st.risk === 'L4' ? tr.approveL4 : tr.approve}</button>
+                <button class="btn btn-danger btn-sm" data-reject="${m.id}:${st.id}">${tr.cancel}</button>
+              </div>` : '';
+            return `
+              <div class="step-box" style="border-color:${col}">
+                <div class="row">
+                  <span style="font-size:12px">${st.order}. ${escapeHtml(st.title)}</span>
+                  <span class="tag" style="color:${st.risk === 'L4' ? 'var(--rose)' : col}">${st.risk} · ${st.status}</span>
+                </div>
+                ${st.note ? `<div class="c-muted" style="font-size:11px">${escapeHtml(st.note)}</div>` : ''}
+                ${actions}
+              </div>`;
+          }).join('');
+          const memLine = (m.memTopics && m.memTopics.length) ? `<div class="mono c-muted" style="font-size:11px">BM25 Memory: ${escapeHtml(m.memTopics.join(' · '))}</div>` : '';
+          return `
+            <article class="panel ${isUser ? 'panel-hi' : ''}">
+              <div class="row" style="margin-bottom:6px">
+                <span class="tag" style="color:${isUser ? 'var(--ice)' : 'var(--cyan)'}">${isUser ? 'USER' : 'JARVIS'}</span>
+                ${!isUser ? `<div class="row-wrap"><button class="btn btn-sm" data-speak="${escapeHtml(m.text)}">${tr.speak}</button><button class="btn btn-sm" id="stop-tts">${tr.stop}</button></div>` : ''}
+              </div>
+              <div style="font-size:14px;margin-bottom:6px">${escapeHtml(m.text)}</div>
+              ${memLine}
+              ${stepsHtml ? `<div class="stack" style="margin-top:8px">${stepsHtml}</div>` : ''}
+            </article>`;
+        }).join('');
+
+        return `
+          <div class="section-head">
+            <div>
+              <h2>${tr.chatTitle}</h2>
+              <div class="section-sub mono">Local Rule Engine · ${state.routerMode}</div>
+            </div>
+          </div>
+          ${renderStrip(state.activities[0])}
+          <div class="stack">
+            ${msgs || `<div class="panel empty">${escapeHtml(tr.chatEmpty)}</div>`}
+          </div>
+          <form class="composer" id="chat-form">
+            <input id="chat-input" type="text" placeholder="${escapeHtml(tr.commandHint)}" />
+            <button class="btn btn-primary" type="submit">${escapeHtml(tr.execute)}</button>
+          </form>
+        `;
+      }
+
+      function renderCapabilities() {
+        const tr = t();
+        const now = Date.now();
+        const leaseCards = SENSITIVE_PERMS.map(perm => {
+          const g = state.leases[perm] || { permission: perm, expiresAt: null, killedManually: false };
+          const active = !g.killedManually && g.expiresAt && now < g.expiresAt;
+          const rem = active ? Math.max(0, Math.floor((g.expiresAt - now) / 1000)) : 0;
+          const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+          const ss = String(rem % 60).padStart(2, '0');
+          return `
+            <div class="panel" style="border-color:${active ? 'rgba(52,211,153,0.6)' : 'var(--hairline)'}">
+              <div class="row" style="margin-bottom:8px">
+                <span class="mono" style="font-size:12px;font-weight:700">${perm}</span>
+                <span class="tag" style="color:${active ? 'var(--green)' : 'var(--text-2)'}">${active ? `${mm}:${ss}` : 'OFF'}</span>
+              </div>
+              <div class="row-wrap">
+                <button class="btn btn-sm" data-grant="${perm}:15">15m</button>
+                <button class="btn btn-sm" data-grant="${perm}:60">60m</button>
+                ${active ? `<button class="btn btn-danger btn-sm" data-revoke="${perm}">${tr.revoke}</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="section-head">
+            <div>
+              <h2>${tr.capTitle}</h2>
+              <div class="section-sub">${tr.capSub}</div>
+            </div>
+          </div>
+          <button class="btn btn-danger" id="kill-switch" style="width:100%;padding:11px;font-size:12px">${tr.killSwitch}</button>
+          <div class="panel">
+            <div class="mono c-ice" style="font-size:11px;margin-bottom:6px">ANDROID WORKSPACE (LIVE)</div>
+            <div class="row mono" style="font-size:12px">
+              <span>PACKAGE: com.jarvis.assistant</span>
+              <span class="c-cyan">v${escapeHtml(serverStatus.version)}</span>
+            </div>
+            <div class="mono c-muted" style="font-size:11px;margin-top:4px">KOTLIN_FILES: ${escapeHtml(serverStatus.kotlinFiles)} · ROUTES: 6 · DEPS: 0 (preview)</div>
+            <label class="toggle" style="margin-top:10px">
+              <input type="checkbox" id="l2-auto" ${state.l2AutoConfirm ? 'checked' : ''} />
+              <span>${tr.l2Auto}</span>
+            </label>
+          </div>
+          <div class="c-ice" style="font-size:13px;font-weight:600">${tr.consentTitle}</div>
+          <div class="stack">${leaseCards}</div>
+          ${state.activities.length ? `<div class="c-ice" style="font-size:13px;font-weight:600;margin-top:6px">${tr.activityTitle}</div><div class="stack">${state.activities.slice(0, 8).map(renderStrip).join('')}</div>` : ''}
+          ${state.auditLogs.length ? `<div class="c-ice" style="font-size:13px;font-weight:600;margin-top:6px">${tr.auditTitle}</div><div class="stack">${state.auditLogs.slice(0, 12).map(l => `
+            <div class="panel">
+              <div class="row">
+                <div>
+                  <div style="font-size:13px">${escapeHtml(l.label)}</div>
+                  <div class="c-muted" style="font-size:11px">${escapeHtml(l.note)}</div>
+                </div>
+                <span class="tag" style="color:${l.status === 'denied' || l.status === 'blocked' ? 'var(--rose)' : 'var(--green)'}">${l.risk} · ${l.status}</span>
+              </div>
+            </div>`).join('')}</div>` : ''}
+        `;
+      }
+
+      function renderPublish() {
+        const tr = t();
+        const q = pubSearch.trim().toLowerCase();
+        const filtered = state.contents.filter(c => {
+          if (pubFilter === 'ACTIVE' && c.isArchived) return false;
+          if (pubFilter === 'ARCHIVED' && !c.isArchived) return false;
+          if (pubFilter === 'SCHEDULED' && c.status !== 'SCHEDULED') return false;
+          if (!q) return true;
+          return c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q) || (c.tags || []).some(tg => tg.toLowerCase().includes(q));
+        });
+
+        const cards = filtered.map(item => `
+          <div class="panel">
+            <div class="row" style="margin-bottom:4px">
+              <strong style="font-size:14px">${escapeHtml(item.title)}</strong>
+              <span class="tag" style="color:${item.isArchived ? 'var(--amber)' : 'var(--cyan)'}">${escapeHtml(item.status)}</span>
+            </div>
+            ${item.description ? `<div class="c-muted" style="font-size:12px;margin-bottom:8px">${escapeHtml(item.description)}</div>` : ''}
+            <div class="row-wrap">
+              ${!item.isArchived
+                ? `<button class="btn btn-sm" data-sched="${item.id}">${tr.pubSchedule}</button>
+                   <button class="btn btn-amber btn-sm" data-arch="${item.id}">${tr.pubArchive}</button>`
+                : `<button class="btn btn-green btn-sm" data-rest="${item.id}">${tr.pubRestore}</button>`}
+            </div>
+          </div>`).join('');
+
+        const histHtml = state.publishHistory.length ? `
+          <div class="c-ice" style="font-size:13px;font-weight:600;margin-top:8px">${tr.pubHistory}</div>
+          <div class="stack">${state.publishHistory.slice(0, 12).map(h => `
+            <div class="strip">
+              <div>
+                <div class="strip-title">${escapeHtml(h.titleSnapshot)}</div>
+                <div class="strip-detail">${escapeHtml(formatTime(h.ts))} · ${escapeHtml(h.platform)}</div>
+              </div>
+              <span class="tag c-ice">${escapeHtml(h.eventType.toUpperCase())}</span>
+            </div>`).join('')}</div>` : '';
+
+        return `
+          <div class="section-head">
+            <div><h2>${tr.pubTitle}</h2><div class="section-sub">${tr.pubSub}</div></div>
+            <button class="btn" id="pub-new-btn">+ ${tr.pubNew}</button>
+          </div>
+          <input class="field-input" id="pub-search" value="${escapeHtml(pubSearch)}" placeholder="${escapeHtml(tr.pubSearch)}" />
+          <div class="chips">
+            ${['ACTIVE', 'SCHEDULED', 'ARCHIVED', 'ALL'].map(f => `<button class="chip ${pubFilter === f ? 'active' : ''}" data-pfilter="${f}">${tr.filters[f]}</button>`).join('')}
+          </div>
+          <div class="stack">${cards || `<div class="panel empty">${escapeHtml(tr.pubEmpty)}</div>`}</div>
+          ${histHtml}
+        `;
+      }
+
+      function renderCalendar() {
+        const tr = t();
+        const titleById = {};
+        state.contents.forEach(c => { titleById[c.id] = c.title; });
+        const timeline = [
+          ...state.schedules.map(s => ({ type: 'schedule', ts: s.scheduledAt, item: s, title: titleById[s.contentId] || s.contentId })),
+          ...state.reminders.map(r => ({ type: 'reminder', ts: r.triggerAt, item: r })),
+        ].sort((a, b) => a.ts - b.ts);
+
+        const itemsHtml = timeline.map(e => {
+          if (e.type === 'schedule') {
+            return `
+              <div class="panel panel-hi">
+                <div class="row">
+                  <div>
+                    <div class="c-ice" style="font-size:14px;font-weight:600">${escapeHtml(e.title)}</div>
+                    <div class="mono c-muted" style="font-size:11px">${escapeHtml(formatTime(e.ts))} · ${escapeHtml(e.item.platform)} · -${e.item.reminderOffsetMin}m</div>
+                  </div>
+                  <span class="tag c-cyan">PUBLISH</span>
+                </div>
+              </div>`;
+          }
+          const r = e.item;
+          return `
+            <div class="panel">
+              <div class="row">
+                <label class="toggle" style="flex:1;min-width:0">
+                  <input type="checkbox" data-rem-toggle="${r.id}" ${r.completed ? 'checked' : ''} />
+                  <span style="min-width:0">
+                    <span class="${r.completed ? 'strike' : ''}" style="font-size:14px;display:block">${escapeHtml(r.title)}</span>
+                    <span class="mono c-muted" style="font-size:11px">${escapeHtml(formatTime(r.triggerAt))} · ${escapeHtml(r.source)}</span>
+                  </span>
+                </label>
+                <button class="btn btn-danger btn-sm" data-rem-del="${r.id}">${ICONS.trash.replace('<svg ', '<svg width="14" height="14" ')}</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="section-head">
+            <div>
+              <h2>${tr.calTitle}</h2>
+              <div class="section-sub">${state.reminders.filter(r => !r.completed).length} active reminders · ${state.schedules.length} schedules</div>
+            </div>
+            <button class="btn" id="cal-add-btn">+ ${tr.calAdd}</button>
+          </div>
+          <div class="stack">${itemsHtml || `<div class="panel empty">${escapeHtml(tr.calEmpty)}</div>`}</div>
+        `;
+      }
+
+      function renderMemory() {
+        const tr = t();
+        let list = memSearch.trim() ? rankMemories(memSearch, state.memories) : state.memories;
+        if (memLayer !== 'ALL') list = list.filter(m => m.layer === memLayer);
+
+        const cards = list.map(m => `
+          <div class="panel">
+            <div class="row" style="margin-bottom:6px">
+              <strong style="font-size:14px">${escapeHtml(m.topic)}</strong>
+              <span class="tag" style="color:${m.consentGranted ? 'var(--cyan)' : 'var(--amber)'}">${m.layer}</span>
+            </div>
+            <div class="c-muted" style="font-size:12px;margin-bottom:8px">${escapeHtml(m.content)}</div>
+            <div class="row">
+              <label class="toggle">
+                <input type="checkbox" data-mem-consent="${m.id}" ${m.consentGranted ? 'checked' : ''} />
+                <span class="${m.consentGranted ? 'c-green' : 'c-amber'}">${m.consentGranted ? tr.consentOn : tr.consentOff}</span>
+              </label>
+              <button class="btn btn-danger btn-sm" data-mem-del="${m.id}">${ICONS.trash.replace('<svg ', '<svg width="14" height="14" ')}</button>
+            </div>
+          </div>`).join('');
+
+        return `
+          <div class="section-head">
+            <div>
+              <h2>${tr.memTitle}</h2>
+              <div class="section-sub">${state.memories.filter(m => m.consentGranted).length} consented · ${state.memories.length} total</div>
+            </div>
+            <button class="btn" id="mem-add-btn">+ ${tr.pubNew}</button>
+          </div>
+          <input class="field-input" id="mem-search" value="${escapeHtml(memSearch)}" placeholder="${escapeHtml(tr.memSearch)}" />
+          <div class="chips">
+            <button class="chip ${memLayer === 'ALL' ? 'active' : ''}" data-mlayer="ALL">${tr.all}</button>
+            ${MEMORY_LAYERS.map(l => `<button class="chip ${memLayer === l ? 'active' : ''}" data-mlayer="${l}">${l}</button>`).join('')}
+          </div>
+          <div class="stack">${cards || `<div class="panel empty">${escapeHtml(tr.memEmpty)}</div>`}</div>
+        `;
+      }
+
+      function render() {
+        const tr = t();
+        document.documentElement.lang = state.locale;
+        document.documentElement.dir = tr.dir;
+        document.getElementById('lang-toggle').textContent = tr.langBtn;
+        document.getElementById('header-mode').textContent = '// ' + state.routerMode;
+        document.getElementById('header-sub').textContent = `JarvisAndroid v${serverStatus.version} · ${serverStatus.kotlinFiles} kt · MEM ${state.memories.length}`;
+
+        const main = document.getElementById('app-main');
+        if (state.route === 'assistant') main.innerHTML = renderAssistant();
+        else if (state.route === 'conversations') main.innerHTML = renderConversations();
+        else if (state.route === 'capabilities') main.innerHTML = renderCapabilities();
+        else if (state.route === 'publish') main.innerHTML = renderPublish();
+        else if (state.route === 'calendar') main.innerHTML = renderCalendar();
+        else if (state.route === 'memory') main.innerHTML = renderMemory();
+
+        const nav = document.getElementById('bottom-nav');
+        nav.innerHTML = ['assistant', 'conversations', 'capabilities', 'publish', 'calendar', 'memory'].map(r => `
+          <button type="button" class="${state.route === r ? 'active' : ''}" data-nav="${r}">
+            ${ICONS[r]}<span>${tr.nav[r]}</span>
+          </button>`).join('');
+
+        bindEvents();
+        if (state.route === 'assistant' && !hudRaf) drawHudLoop();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[data-nav]').forEach(el => {
+          el.onclick = () => { state.route = el.dataset.nav; save(); render(); };
+        });
+        document.querySelectorAll('[data-mode]').forEach(el => {
+          el.onclick = () => { state.routerMode = el.dataset.mode; save(); render(); };
+        });
+
+        const ptt = document.getElementById('ptt-btn');
+        if (ptt) ptt.onclick = toggleVoice;
+
+        const hudForm = document.getElementById('hud-form');
+        if (hudForm) hudForm.onsubmit = (e) => {
+          e.preventDefault();
+          const val = document.getElementById('hud-input').value;
+          submitGoal(val);
+        };
+
+        const chatForm = document.getElementById('chat-form');
+        if (chatForm) chatForm.onsubmit = (e) => {
+          e.preventDefault();
+          const val = document.getElementById('chat-input').value;
+          submitGoal(val);
+        };
+
+        document.querySelectorAll('[data-approve]').forEach(el => {
+          el.onclick = () => { const [m, s] = el.dataset.approve.split(':'); approveStep(m, s); };
+        });
+        document.querySelectorAll('[data-reject]').forEach(el => {
+          el.onclick = () => { const [m, s] = el.dataset.reject.split(':'); rejectStep(m, s); };
+        });
+        document.querySelectorAll('[data-speak]').forEach(el => {
+          el.onclick = () => speakText(el.dataset.speak);
+        });
+        const stopBtn = document.getElementById('stop-tts');
+        if (stopBtn) stopBtn.onclick = stopSpeaking;
+
+        const killBtn = document.getElementById('kill-switch');
+        if (killBtn) killBtn.onclick = () => {
+          for (const p of SENSITIVE_PERMS) state.leases[p] = { permission: p, expiresAt: null, killedManually: true };
+          emitActivity('EMERGENCY KILL SWITCH', 'L4', 'BLOCKED', 'All temporary leases revoked immediately');
+          appendAudit('Kill Switch', 'L4', 'blocked', 'All sensitive leases revoked');
+          save(); render();
+        };
+        const l2Auto = document.getElementById('l2-auto');
+        if (l2Auto) l2Auto.onchange = () => { state.l2AutoConfirm = l2Auto.checked; save(); };
+        document.querySelectorAll('[data-grant]').forEach(el => {
+          el.onclick = () => {
+            const [perm, mins] = el.dataset.grant.split(':');
+            state.leases[perm] = { permission: perm, expiresAt: Date.now() + Number(mins) * 60000, killedManually: false };
+            emitActivity(`${perm} (${mins}m)`, 'L3', 'VERIFIED', 'Temporary lease activated');
+            save(); render();
+          };
+        });
+        document.querySelectorAll('[data-revoke]').forEach(el => {
+          el.onclick = () => {
+            const perm = el.dataset.revoke;
+            state.leases[perm] = { permission: perm, expiresAt: null, killedManually: true };
+            emitActivity(`${perm} revoked`, 'L2', 'EXPIRED', 'Revoked manually');
+            save(); render();
+          };
+        });
+
+        const pubSearchEl = document.getElementById('pub-search');
+        if (pubSearchEl) pubSearchEl.oninput = (e) => {
+          pubSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const next = document.getElementById('pub-search');
+          if (next) { next.focus(); if (pos != null) next.setSelectionRange(pos, pos); }
+        };
+        document.querySelectorAll('[data-pfilter]').forEach(el => {
+          el.onclick = () => { pubFilter = el.dataset.pfilter; render(); };
+        });
+        const pubNewBtn = document.getElementById('pub-new-btn');
+        if (pubNewBtn) pubNewBtn.onclick = () => {
+          const tr = t();
+          openModal(`
+            <h3>${tr.pubNew}</h3>
+            <div><label class="label">${tr.fieldTitle}</label><input class="field-input" id="m-title" /></div>
+            <div><label class="label">${tr.fieldDesc}</label><textarea class="field-textarea" id="m-desc"></textarea></div>
+            <div><label class="label">${tr.fieldTags}</label><input class="field-input" id="m-tags" /></div>
+            <div class="row-wrap"><button class="btn btn-primary" id="m-save">${tr.save}</button><button class="btn" id="m-cancel">${tr.cancel}</button></div>
+          `, () => {
+            document.getElementById('m-cancel').onclick = closeModal;
+            document.getElementById('m-save').onclick = () => {
+              const title = document.getElementById('m-title').value.trim();
+              if (!title) return;
+              const now = Date.now();
+              const id = uid('cnt');
+              state.contents.unshift({
+                id,
+                title,
+                description: document.getElementById('m-desc').value.trim(),
+                tags: document.getElementById('m-tags').value.split(/[,،]/).map(s => s.trim()).filter(Boolean),
+                status: 'DRAFT',
+                isArchived: false,
+                createdAt: now,
+                updatedAt: now,
+              });
+              state.publishHistory.unshift({ id: uid('hist'), contentId: id, titleSnapshot: title, platform: 'instagram', eventType: 'created', ts: now });
+              closeModal(); save(); render();
+            };
+          });
+        };
+        document.querySelectorAll('[data-sched]').forEach(el => {
+          el.onclick = () => {
+            const target = state.contents.find(c => c.id === el.dataset.sched);
+            if (!target) return;
+            const tr = t();
+            openModal(`
+              <h3>${tr.pubScheduleTitle}</h3>
+              <div style="font-size:13px">${escapeHtml(target.title)}</div>
+              <div class="banner-note">${tr.pubReminderNote}</div>
+              <div><select class="field-select" id="m-plat">${PLATFORMS.map(p => `<option value="${p}">${p}</option>`).join('')}</select></div>
+              <div><label class="label">${tr.fieldHours}</label><input class="field-input" id="m-hours" type="number" min="1" value="24" /></div>
+              <div class="row-wrap"><button class="btn btn-primary" id="m-save">${tr.pubSchedule}</button><button class="btn" id="m-cancel">${tr.cancel}</button></div>
+            `, () => {
+              document.getElementById('m-cancel').onclick = closeModal;
+              document.getElementById('m-save').onclick = () => {
+                const plat = document.getElementById('m-plat').value;
+                const hours = Math.max(1, parseInt(document.getElementById('m-hours').value, 10) || 24);
+                const now = Date.now();
+                const scheduledAt = now + hours * 3600000;
+                const schId = uid('sch');
+                target.status = 'SCHEDULED';
+                target.updatedAt = now;
+                state.schedules.push({ id: schId, contentId: target.id, platform: plat, scheduledAt, reminderOffsetMin: 30 });
+                state.reminders.push({ id: uid('rem'), title: `${target.title} (${plat})`, triggerAt: scheduledAt - 30 * 60000, scheduleId: schId, completed: false, source: 'publish' });
+                state.publishHistory.unshift({ id: uid('hist'), contentId: target.id, titleSnapshot: target.title, platform: plat, eventType: 'scheduled', ts: now });
+                emitActivity(target.title, 'L3', 'VERIFIED', `Scheduled (${plat}) + -30m reminder`);
+                closeModal(); save(); render();
+              };
+            });
+          };
+        });
+        document.querySelectorAll('[data-arch]').forEach(el => {
+          el.onclick = () => {
+            const target = state.contents.find(c => c.id === el.dataset.arch);
+            if (!target) return;
+            target.isArchived = true; target.status = 'ARCHIVED'; target.updatedAt = Date.now();
+            state.publishHistory.unshift({ id: uid('hist'), contentId: target.id, titleSnapshot: target.title, platform: 'instagram', eventType: 'archived', ts: Date.now() });
+            save(); render();
+          };
+        });
+        document.querySelectorAll('[data-rest]').forEach(el => {
+          el.onclick = () => {
+            const target = state.contents.find(c => c.id === el.dataset.rest);
+            if (!target) return;
+            target.isArchived = false; target.status = 'DRAFT'; target.updatedAt = Date.now();
+            state.publishHistory.unshift({ id: uid('hist'), contentId: target.id, titleSnapshot: target.title, platform: 'instagram', eventType: 'restored', ts: Date.now() });
+            save(); render();
+          };
+        });
+
+        const calAdd = document.getElementById('cal-add-btn');
+        if (calAdd) calAdd.onclick = () => {
+          const tr = t();
+          openModal(`
+            <h3>${tr.calAdd}</h3>
+            <div><label class="label">${tr.fieldTitle}</label><input class="field-input" id="m-title" /></div>
+            <div><label class="label">${tr.fieldHours}</label><input class="field-input" id="m-hours" type="number" min="1" value="2" /></div>
+            <div class="row-wrap"><button class="btn btn-primary" id="m-save">${tr.save}</button><button class="btn" id="m-cancel">${tr.cancel}</button></div>
+          `, () => {
+            document.getElementById('m-cancel').onclick = closeModal;
+            document.getElementById('m-save').onclick = () => {
+              const title = document.getElementById('m-title').value.trim();
+              if (!title) return;
+              const hours = Math.max(1, parseInt(document.getElementById('m-hours').value, 10) || 2);
+              state.reminders.push({ id: uid('rem'), title, triggerAt: Date.now() + hours * 3600000, scheduleId: null, completed: false, source: 'manual' });
+              closeModal(); save(); render();
+            };
+          });
+        };
+        document.querySelectorAll('[data-rem-toggle]').forEach(el => {
+          el.onchange = () => {
+            const r = state.reminders.find(x => x.id === el.dataset.remToggle);
+            if (r) r.completed = el.checked;
+            save(); render();
+          };
+        });
+        document.querySelectorAll('[data-rem-del]').forEach(el => {
+          el.onclick = () => {
+            state.reminders = state.reminders.filter(x => x.id !== el.dataset.remDel);
+            save(); render();
+          };
+        });
+
+        const memSearchEl = document.getElementById('mem-search');
+        if (memSearchEl) memSearchEl.oninput = (e) => {
+          memSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const next = document.getElementById('mem-search');
+          if (next) { next.focus(); if (pos != null) next.setSelectionRange(pos, pos); }
+        };
+        document.querySelectorAll('[data-mlayer]').forEach(el => {
+          el.onclick = () => { memLayer = el.dataset.mlayer; render(); };
+        });
+        const memAdd = document.getElementById('mem-add-btn');
+        if (memAdd) memAdd.onclick = () => {
+          const tr = t();
+          openModal(`
+            <h3>${tr.memAddTitle}</h3>
+            <div><label class="label">${tr.fieldTitle}</label><input class="field-input" id="m-topic" /></div>
+            <div><label class="label">${tr.fieldDesc}</label><textarea class="field-textarea" id="m-content"></textarea></div>
+            <div><label class="label">${tr.fieldTags}</label><input class="field-input" id="m-tags" /></div>
+            <div><select class="field-select" id="m-layer">${MEMORY_LAYERS.map(l => `<option value="${l}" ${l === 'LONG_TERM' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <div class="row-wrap"><button class="btn btn-primary" id="m-save">${tr.save}</button><button class="btn" id="m-cancel">${tr.cancel}</button></div>
+          `, () => {
+            document.getElementById('m-cancel').onclick = closeModal;
+            document.getElementById('m-save').onclick = () => {
+              const topic = document.getElementById('m-topic').value.trim();
+              const content = document.getElementById('m-content').value.trim();
+              if (!topic || !content) return;
+              const now = Date.now();
+              state.memories.unshift({
+                id: uid('mem'),
+                layer: document.getElementById('m-layer').value,
+                topic,
+                content,
+                keywords: document.getElementById('m-tags').value.split(/[,،]/).map(s => s.trim()).filter(Boolean),
+                consentGranted: true,
+                createdAt: now,
+                updatedAt: now,
+              });
+              closeModal(); save(); render();
+            };
+          });
+        };
+        document.querySelectorAll('[data-mem-consent]').forEach(el => {
+          el.onchange = () => {
+            const m = state.memories.find(x => x.id === el.dataset.memConsent);
+            if (m) { m.consentGranted = el.checked; m.updatedAt = Date.now(); }
+            save(); render();
+          };
+        });
+        document.querySelectorAll('[data-mem-del]').forEach(el => {
+          el.onclick = () => {
+            state.memories = state.memories.filter(x => x.id !== el.dataset.memDel);
+            save(); render();
+          };
+        });
+      }
+
+      document.getElementById('lang-toggle').onclick = () => {
+        state.locale = state.locale === 'fa' ? 'en' : 'fa';
+        save(); render();
+      };
+
+      setInterval(() => {
+        if (state.route === 'capabilities' && Object.values(state.leases).some(l => l.expiresAt && Date.now() < l.expiresAt)) {
+          render();
+        }
+      }, 1000);
+
+      fetch('/api/health').then(r => r.json()).then(d => {
+        if (d && d.kotlinFiles) { serverStatus = d; render(); }
+      }).catch(() => {});
+
+      render();
+    })();
+  </script>
+</body>
+</html>
