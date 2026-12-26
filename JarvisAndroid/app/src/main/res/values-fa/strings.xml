@@ -77,4 +77,6 @@
     <string name="openai_model_label">مدل</string>
     <string name="action_test">تست</string>
     <string name="action_clear_key">پاک کردن کلید</string>
+    <string name="cloud_consent_label">اجازه به هوش مصنوعی ابری برای پرسش‌های حساس</string>
+    <string name="cloud_consent_hint">پیش‌فرض خاموش است. وقتی خاموش باشد، متن حساس هرگز از دستگاه خارج نمی‌شود — حتی با کلید ذخیره‌شده.</string>
 </resources>

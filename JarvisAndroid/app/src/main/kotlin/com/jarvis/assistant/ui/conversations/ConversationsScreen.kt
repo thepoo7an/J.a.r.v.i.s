@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -165,6 +166,7 @@ fun ConversationsScreen(
             onOpenAiBaseUrlChange = { viewModel.onAiProviderField(openAiBaseUrl = it) },
             onOpenAiModelChange = { viewModel.onAiProviderField(openAiModel = it) },
             onApiKeyChange = viewModel::onAiApiKeyChanged,
+            onCloudConsentChange = viewModel::onCloudConsentChanged,
             onSave = viewModel::saveAiProvider,
             onClear = viewModel::clearAiProviderKey,
             onTest = viewModel::testAiProvider,
@@ -370,6 +372,7 @@ private fun AiProviderDialog(
     onOpenAiBaseUrlChange: (String) -> Unit,
     onOpenAiModelChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
+    onCloudConsentChange: (Boolean) -> Unit,
     onSave: () -> Unit,
     onClear: () -> Unit,
     onTest: () -> Unit,
@@ -503,6 +506,37 @@ private fun AiProviderDialog(
                     ) {
                         Text(stringResource(R.string.action_clear_key), color = JarvisColors.DangerRose, fontSize = 12.sp)
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.cloud_consent_label),
+                            color = JarvisColors.TextPrimary,
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            text = stringResource(R.string.cloud_consent_hint),
+                            color = JarvisColors.TextSecondary,
+                            fontSize = 10.sp,
+                        )
+                    }
+                    Switch(
+                        checked = dialog.cloudConsentSensitive,
+                        onCheckedChange = onCloudConsentChange,
+                        enabled = !dialog.busy,
+                        colors = androidx.compose.material3.SwitchDefaults.colors(
+                            checkedThumbColor = JarvisColors.OledBackground,
+                            checkedTrackColor = JarvisColors.ElectricCyan,
+                            uncheckedThumbColor = JarvisColors.TextSecondary,
+                            uncheckedTrackColor = JarvisColors.HudSurfaceElevated,
+                            uncheckedBorderColor = JarvisColors.CyanHairline,
+                        ),
+                    )
                 }
 
                 dialog.feedback?.let { feedback ->

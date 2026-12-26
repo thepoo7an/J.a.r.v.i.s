@@ -77,4 +77,6 @@
     <string name="openai_model_label">Model</string>
     <string name="action_test">Test</string>
     <string name="action_clear_key">Clear key</string>
+    <string name="cloud_consent_label">Allow cloud AI for sensitive questions</string>
+    <string name="cloud_consent_hint">Off by default. When off, sensitive text never leaves the device — even with a key saved.</string>
 </resources>

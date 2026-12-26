@@ -64,6 +64,8 @@ data class AiProviderDialogState(
     /** Transient only — never persisted, cleared whenever the dialog closes or a key is saved. */
     val apiKey: String = "",
     val hasSavedKey: Boolean = false,
+    /** Whether sensitive text may leave the device for cloud AI. Off by default, always shown explicitly. */
+    val cloudConsentSensitive: Boolean = false,
     val busy: Boolean = false,
     val feedback: String? = null,
     val feedbackIsError: Boolean = false,
@@ -407,6 +409,7 @@ class ConversationsViewModel @Inject constructor(
                         openAiBaseUrl = prefs.openAiBaseUrl,
                         openAiModel = prefs.openAiModel,
                         hasSavedKey = keyStore.hasKey(slot),
+                        cloudConsentSensitive = prefs.cloudConsentForSensitive,
                     ),
                 )
             }
@@ -454,6 +457,16 @@ class ConversationsViewModel @Inject constructor(
 
     fun onAiApiKeyChanged(rawKey: String) {
         _uiState.update { it.copy(aiProviderDialog = it.aiProviderDialog.copy(apiKey = rawKey)) }
+    }
+
+    /** Persists the sensitive-cloud consent immediately (never part of a half-saved dialog). */
+    fun onCloudConsentChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setCloudConsentForSensitive(enabled)
+            _uiState.update {
+                it.copy(aiProviderDialog = it.aiProviderDialog.copy(cloudConsentSensitive = enabled))
+            }
+        }
     }
 
     fun saveAiProvider() {

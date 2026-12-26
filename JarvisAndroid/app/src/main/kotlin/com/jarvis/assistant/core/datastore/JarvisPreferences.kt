@@ -81,6 +81,10 @@ class JarvisPreferences @Inject constructor(
         context.jarvisDataStore.edit { it[Keys.L2_AUTO_CONFIRM] = enabled }
     }
 
+    suspend fun setCloudConsentForSensitive(enabled: Boolean) {
+        context.jarvisDataStore.edit { it[Keys.CLOUD_CONSENT] = enabled }
+    }
+
     suspend fun setCloudProvider(provider: String) {
         context.jarvisDataStore.edit { it[Keys.CLOUD_PROVIDER] = provider }
     }
