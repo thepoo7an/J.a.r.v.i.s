@@ -35,6 +35,8 @@ import com.jarvis.assistant.platform.cloud.CloudCompletion
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.platform.telemetry.NetworkCapabilityProbe
 import com.jarvis.assistant.platform.voice.AndroidTtsProvider
+import com.jarvis.assistant.platform.voice.VoiceInputController
+import com.jarvis.assistant.platform.voice.VoiceInputState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +88,11 @@ class ConversationsViewModel @Inject constructor(
     private val networkProbe: NetworkCapabilityProbe,
     private val cloudCoordinator: CloudChatCoordinator,
     private val keyStore: ProviderKeyStore,
+    private val voiceInput: VoiceInputController,
 ) : ViewModel() {
+
+    /** Push-to-talk speech state streamed from the device speech service. */
+    val voiceState: StateFlow<VoiceInputState> = voiceInput.state
 
     private val sessionId = "main-session"
     private val _uiState = MutableStateFlow(ConversationsUiState())
@@ -569,6 +575,41 @@ class ConversationsViewModel @Inject constructor(
     fun stopSpeaking() {
         ttsProvider.stopImmediately()
         _uiState.update { it.copy(isSpeaking = false) }
+    }
+
+    /**
+     * Push-to-talk: open the mic via the device speech service.
+     * Persian → fa-IR, English → en-US. No background listening; user holds the turn.
+     */
+    fun startVoiceInput() {
+        stopSpeaking()
+        viewModelScope.launch {
+            val tag = preferences.preferencesFlow.first().locale
+            voiceInput.start(if (tag == AppLocale.PERSIAN) "fa-IR" else "en-US")
+        }
+    }
+
+    /** Toggle from the mic button: stop when listening, start otherwise (permission handled by UI). */
+    fun toggleVoiceInput() {
+        if (voiceInput.state.value is VoiceInputState.Listening) {
+            voiceInput.stopListening()
+        } else {
+            startVoiceInput()
+        }
+    }
+
+    fun onVoicePermissionDenied() {
+        voiceInput.reportPermissionDenied()
+    }
+
+    /** Called by the UI once it consumed a Final/Error event so it doesn't re-apply on recomposition. */
+    fun clearVoiceTransient() {
+        voiceInput.clearTransient()
+    }
+
+    override fun onCleared() {
+        voiceInput.release()
+        super.onCleared()
     }
 
     private suspend fun executeStepEffect(step: TaskStep, lang: AppLocale): String {

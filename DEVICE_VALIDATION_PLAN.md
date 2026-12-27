@@ -67,6 +67,7 @@ Run each candidate (`LiteRT-LM`, `llama.cpp`, `MLC LLM`) independently across CP
 | `VOX-02` | Local Persian TTS | 15 sentences (numbers, dates, English loanwords, rate 0.8x–1.3x). | Time-to-first-audio, naturalness rubric (1–5), instant stop responsiveness (`< 150ms`). | Pending |
 | `VOX-03` | Wake Word (`Hey Jarvis`) | 30 min idle + 20 intentional triggers + 30 min TV/speech background noise. | False-accept rate/hr, false-reject rate, CPU %, battery drain/hr. | Pending |
 | `VOX-04` | Push-to-Talk & Foreground Service | Screen on, screen locked, switched to another app, incoming phone call interruption. | Verify Android `while-in-use` compliance, persistent notification visible, clean audio-focus release. | Pending |
+| `VOX-05` | Push-to-Talk (System `SpeechRecognizer`, shipped in app) | `fa-IR` and `en-US` utterances; mic permission granted vs revoked; no network vs flaky network; hold-to-stop behavior; partial results stream live; final text lands in the field **without auto-sending**. | Time-to-final (informal), honest error caption on failure, permission-denied path, no crash on config change/rotation. | Pending |
 
 ---
 

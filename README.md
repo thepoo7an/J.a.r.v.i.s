@@ -24,8 +24,11 @@
 5. **روتر Failover + تله‌متری واقعی سخت‌افزار (`ProviderFailoverRouter` + `DeviceTelemetryMonitor`):**
    - انتخاب زنجیره جایگزین بر اساس حالت پردازش (`OFFLINE` / `AUTO` / `ONLINE`)، RAM آزاد واقعی، وضعیت حرارت (`PowerManager`) و Rate Limit.
    - ایزوله‌سازی کامل حالت `OFFLINE` از هر مسیر ابری.
-6. **صدای اندروید + اسپایک ایزوله صدای آفلاین (`AndroidTtsProvider` + `spikes/voice-eval/`):**
-   - پخش محلی-محور با قطع فوری صدا (barge-in) + اسپایک جدا از Gradle برای ارزیابی `openWakeWord`، `sherpa-onnx` و `Piper` روی گوشی واقعی.
+6. **ورودی صوتی Push-to-Talk + صدای خروجی (`VoiceInputController` + `AndroidTtsProvider`):**
+   - ورودی صوتی **واقعی** با `SpeechRecognizer` سیستم (fa-IR / en-US) داخل صفحه گفتگو: transcription جزئی زنده، متن نهایی در فیلد می‌نشیند و **هرگز خودکار ارسال/اجرا نمی‌شود** — همیشه تأیید کاربر لازم است (ایمنی فرمان‌های شنیده‌شدهٔ اشتباه).
+   - دسترسی میکروفون با درخواست runtime در اولین لمس؛ رد آن و نبود سرویس گفتار با پیام صادقانه EN/FA گزارش می‌شود. هیچ شنود backgroundی وجود ندارد؛ میکروفون فقط با لمس کاربر باز می‌شود.
+   - تشخیص گفتار سیستم ممکن است به شبکه نیاز داشته باشد (یا پکیج آفلاین دستگاه نصب باشد) — این مسیر «آفلاین تضمین‌شده» نیست. مسیر کاملاً آفلاین (sherpa-onnx / openWakeWord / Piper) همچنان فقط اسپایک `spikes/voice-eval/` است و عمداً چیزی در APK سنجاق نشده است.
+   - خروجی: TTS محلی با تلاش برای انتخاب صدای غیرشبکه‌ای و قطع فوری (barge-in). کیفیت فارسی وابسته به پک صدای OEM/Google است. تست صوتی روی دستگاه فیزیکی هنوز انجام نشده است.
 7. **مسیر ابری BYOM واقعی (`CloudProviders` + `CloudChatCoordinator`):**
    - کلاینت واقعی HTTP برای **Gemini** (Generative Language REST API) و هر endpoint **سازگار با OpenAI** (OpenAI / Groq / OpenRouter / NVIDIA NIM / Mistral) با `java.net.HttpURLConnection`.
    - کلید API فقط در **Android Keystore (AES-256-GCM)** نگهداری می‌شود؛ در DataStore فقط ciphertext ذخیره می‌شود (هرگز متن‌ساده، هرگز در Room، هرگز در log).

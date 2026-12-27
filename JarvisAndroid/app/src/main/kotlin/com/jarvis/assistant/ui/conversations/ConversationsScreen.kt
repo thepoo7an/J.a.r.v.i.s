@@ -1,5 +1,7 @@
 package com.jarvis.assistant.ui.conversations
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.VpnKey
@@ -43,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +61,8 @@ import com.jarvis.assistant.core.model.RiskLevel
 import com.jarvis.assistant.core.model.TaskPlan
 import com.jarvis.assistant.core.model.TaskStep
 import com.jarvis.assistant.core.model.TaskStepStatus
+import com.jarvis.assistant.platform.voice.VoiceError
+import com.jarvis.assistant.platform.voice.VoiceInputState
 import com.jarvis.assistant.ui.hud.HudPanel
 import com.jarvis.assistant.ui.hud.HudStatusTag
 import com.jarvis.assistant.ui.hud.LiveActivityStrip
@@ -70,7 +76,28 @@ fun ConversationsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val activities by viewModel.latestActivity.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.startVoiceInput() else viewModel.onVoicePermissionDenied()
+    }
+
+    // Push-to-talk: live partials stream into the field; the final transcript replaces it.
+    // The user always reviews/edits before send — voice never auto-executes commands.
+    LaunchedEffect(voiceState) {
+        when (val voice = voiceState) {
+            is VoiceInputState.Listening -> if (voice.partial.isNotBlank()) input = voice.partial
+            is VoiceInputState.Final -> {
+                input = voice.text
+                viewModel.clearVoiceTransient()
+            }
+            else -> Unit
+        }
+    }
 
     LaunchedEffect(initialPrompt) {
         if (!initialPrompt.isNullOrBlank()) {
@@ -172,6 +199,23 @@ fun ConversationsScreen(
             onTest = viewModel::testAiProvider,
         )
 
+        when (val voice = voiceState) {
+            is VoiceInputState.Listening -> Text(
+                text = stringResource(R.string.voice_listening),
+                color = JarvisColors.ElectricCyan,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            is VoiceInputState.Error -> Text(
+                text = stringResource(voiceErrorRes(voice.kind)),
+                color = JarvisColors.DangerRose,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            else -> Unit
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -194,8 +238,30 @@ fun ConversationsScreen(
                     unfocusedTextColor = JarvisColors.TextPrimary,
                 ),
             )
+            val isListening = voiceState is VoiceInputState.Listening
+            IconButton(
+                onClick = {
+                    if (isListening) {
+                        viewModel.toggleVoiceInput()
+                    } else if (
+                        context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        viewModel.startVoiceInput()
+                    } else {
+                        audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                    }
+                },
+            ) {
+                Icon(
+                    Icons.Outlined.Mic,
+                    contentDescription = stringResource(R.string.voice_input),
+                    tint = if (isListening) JarvisColors.DangerRose else JarvisColors.IceCyan,
+                )
+            }
             Button(
                 onClick = {
+                    if (voiceState is VoiceInputState.Listening) viewModel.toggleVoiceInput()
                     viewModel.submitGoal(input)
                     input = ""
                 },
@@ -566,4 +632,14 @@ private fun AiProviderDialog(
             }
         },
     )
+}
+
+/** Map a voice failure to the closest honest user-facing message. */
+private fun voiceErrorRes(kind: VoiceError): Int = when (kind) {
+    VoiceError.PERMISSION -> R.string.voice_error_permission
+    VoiceError.UNAVAILABLE -> R.string.voice_error_unavailable
+    VoiceError.NO_MATCH -> R.string.voice_error_no_match
+    VoiceError.NETWORK -> R.string.voice_error_network
+    VoiceError.BUSY, VoiceError.SERVER, VoiceError.CLIENT, VoiceError.UNKNOWN ->
+        R.string.voice_error_generic
 }
