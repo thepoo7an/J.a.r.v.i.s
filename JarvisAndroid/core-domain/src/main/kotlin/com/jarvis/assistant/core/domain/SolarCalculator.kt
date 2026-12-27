@@ -52,8 +52,8 @@ object SolarCalculator {
         midnight.set(Calendar.MILLISECOND, 0)
         val localMidnightMs = midnight.timeInMillis
         val utcOffsetMs = zoneOffsetMinutes.toLong() * 60_000L
-        val sunrise = localMidnightMs - utcOffsetMs + (sunriseUtc * 60_000.0).toLong()
-        val sunset = localMidnightMs - utcOffsetMs + (sunsetUtc * 60_000.0).toLong()
+        val sunrise = localMidnightMs + utcOffsetMs + (sunriseUtc * 60_000.0).toLong()
+        val sunset = localMidnightMs + utcOffsetMs + (sunsetUtc * 60_000.0).toLong()
         return SunTimes(sunriseEpochMs = sunrise, sunsetEpochMs = sunset)
     }
 
