@@ -95,7 +95,7 @@
     <string name="routine_hint">Posts a «Read it» notification at 23:00. Nothing speaks or leaves the device by itself.</string>
     <string name="routine_listen">Read it</string>
     <string name="routine_notif_title">Your day, summarized</string>
-    <string name="routine_notif_text">One tap and Jarvis reads today's reminders and publishes aloud.</string>
+    <string name="routine_notif_text">One tap and Jarvis reads today\'s reminders and publishes aloud.</string>
     <string name="routine_notif_channel">Nightly brief</string>
     <string name="share_dialog_title">Shared to Jarvis</string>
     <string name="action_share_summarize">Summarize / analyze</string>
