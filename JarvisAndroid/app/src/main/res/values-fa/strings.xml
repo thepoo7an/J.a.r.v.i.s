@@ -129,4 +129,16 @@
     <string name="ocr_busy">در حال خواندن متن تصویر…</string>
     <string name="ocr_failed">خواندن متن تصویر ممکن نشد</string>
     <string name="ocr_empty">متنی در تصویر پیدا نشد</string>
+    <string name="free_presets_title">پلن‌های رایگان (بعضی ممکن است از ایران بدون VPN کار کنند)</string>
+    <string name="free_presets_hint">محدودیت‌ها هر لحظه ممکن است عوض شود؛ هیچ کلیدی داخل APK نیست — کلید خودت را بچسبان. منبع: فهرست awesome-free-llm-apis در GitHub (آخرین probe اوت–اکتبر ۲۰۲۶). سرویس‌های ایرانی مثل GapGPT یا Liara: base URL سازگار با OpenAI و کلید را از وب‌سایت رسمی آن‌ها بگیر و در همین فیلدهای بالا بچسبان.</string>
+    <string name="preset_deepseek_direct">DeepSeek مستقیم (چین)</string>
+    <string name="preset_deepseek_direct_note">معمولاً از ایران بدون VPN در دسترس است — از این build تأیید نشده؛ اول از داخل ایران تست کن</string>
+    <string name="preset_deepseek_gonka">DeepSeek از طریق Gonka Broker (رایگان ~۱ میلیون توکن/ماه)</string>
+    <string name="preset_deepseek_gonka_note">تأیید با شماره تلفن؛ شبکهٔ غیرمتمرکز؛ کلید از proxy.gonkabroker.com</string>
+    <string name="preset_deepseek_vaaya">DeepSeek از طریق Vaaya (رایگان ۲۰۰هزار توکن/روز)</string>
+    <string name="preset_deepseek_vaaya_note">سرویس آمریکا؛ نیاز به حساب GitHub با عمر ≥ ۹۰ روز؛ احتمالاً از ایران VPN لازم دارد</string>
+    <string name="preset_deepseek_runcrate">DeepSeek از طریق Runcrate (سهمیهٔ هفتگی رایگان)</string>
+    <string name="preset_deepseek_runcrate_note">سرویس آمریکا؛ ورود با GitHub (عمر ≥ ۳۰ روز)؛ احتمالاً از ایران VPN لازم دارد</string>
+    <string name="preset_groq_oss">Groq — openai/gpt-oss-120b (رایگان)</string>
+    <string name="preset_groq_oss_note">سرویس آمریکا؛ رایگان ۱۰ ریکوئست/دقیقه؛ ۱۰۰ در روز؛ احتمالاً از ایران VPN لازم دارد</string>
 </resources>

@@ -129,4 +129,16 @@
     <string name="ocr_busy">Reading image locally…</string>
     <string name="ocr_failed">Could not read text from image</string>
     <string name="ocr_empty">No text found in image</string>
+    <string name="free_presets_title">Free plans (some may work in Iran without VPN)</string>
+    <string name="free_presets_hint">Limits can change anytime; keys are never embedded in the APK — paste your own. Sources: awesome-free-llm-apis (GitHub, probed Aug–Oct 2026). Iranian services such as GapGPT or Liara: get their OpenAI-compatible base URL and key from their official site and paste them in the fields above.</string>
+    <string name="preset_deepseek_direct">DeepSeek direct (China)</string>
+    <string name="preset_deepseek_direct_note">Usually reachable from Iran without VPN — not verified from this build; test from Iran first</string>
+    <string name="preset_deepseek_gonka">DeepSeek via Gonka Broker (free ~1M tokens/mo)</string>
+    <string name="preset_deepseek_gonka_note">Phone verification; decentralized network; key from proxy.gonkabroker.com</string>
+    <string name="preset_deepseek_vaaya">DeepSeek via Vaaya (free 200K tokens/day)</string>
+    <string name="preset_deepseek_vaaya_note">US-based; needs a GitHub account ≥ 90 days old; likely VPN from Iran</string>
+    <string name="preset_deepseek_runcrate">DeepSeek via Runcrate (free weekly allowance)</string>
+    <string name="preset_deepseek_runcrate_note">US-based; sign in with GitHub (≥ 30 days old); likely VPN from Iran</string>
+    <string name="preset_groq_oss">Groq — openai/gpt-oss-120b (free)</string>
+    <string name="preset_groq_oss_note">US-based; free 10 RPM / 100 RPD; likely VPN from Iran</string>
 </resources>

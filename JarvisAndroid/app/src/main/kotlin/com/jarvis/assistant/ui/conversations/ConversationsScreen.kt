@@ -237,6 +237,7 @@ fun ConversationsScreen(
             onSave = viewModel::saveAiProvider,
             onClear = viewModel::clearAiProviderKey,
             onTest = viewModel::testAiProvider,
+            onPresetSelect = { url, model -> viewModel.onAiProviderField(openAiBaseUrl = url, openAiModel = model) },
         )
 
         when (val voice = voiceState) {
@@ -513,6 +514,23 @@ private fun TaskPlanPipelineCard(
     }
 }
 
+private data class FreePlanPreset(val labelRes: Int, val noteRes: Int, val baseUrl: String, val model: String)
+
+/**
+ * BYOM free-tier presets for the OpenAI-compatible slot. URLs/models come from the
+ * community-maintained awesome-free-llm-apis list (GitHub, probed Aug–Oct 2026) plus DeepSeek's
+ * official OpenAI-compatible endpoint. Nothing is embedded here except public endpoints —
+ * every key is user-supplied. Reachability from Iran is NOT verified from this codebase;
+ * each row carries an honest label.
+ */
+private val FREE_PLAN_PRESETS = listOf(
+    FreePlanPreset(R.string.preset_deepseek_direct, R.string.preset_deepseek_direct_note, "https://api.deepseek.com/v1", "deepseek-chat"),
+    FreePlanPreset(R.string.preset_deepseek_gonka, R.string.preset_deepseek_gonka_note, "https://proxy.gonkabroker.com/v1", "deepseek-ai/DeepSeek-V4-Flash-0731"),
+    FreePlanPreset(R.string.preset_deepseek_vaaya, R.string.preset_deepseek_vaaya_note, "https://vaaya.ai/api/llm/v1", "deepseek/deepseek-v4-flash:free"),
+    FreePlanPreset(R.string.preset_deepseek_runcrate, R.string.preset_deepseek_runcrate_note, "https://api.runcrate.ai/v1", "deepseek-ai/DeepSeek-V4.1-Flash"),
+    FreePlanPreset(R.string.preset_groq_oss, R.string.preset_groq_oss_note, "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
+)
+
 @Composable
 private fun AiProviderDialog(
     dialog: AiProviderDialogState,
@@ -526,6 +544,7 @@ private fun AiProviderDialog(
     onSave: () -> Unit,
     onClear: () -> Unit,
     onTest: () -> Unit,
+    onPresetSelect: (baseUrl: String, model: String) -> Unit,
 ) {
     if (!dialog.visible) return
     val isOpenAi = dialog.provider == "openai_compat"
@@ -617,6 +636,41 @@ private fun AiProviderDialog(
                         label = { Text(stringResource(R.string.openai_model_label), fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = fieldColors,
+                    )
+                    Text(
+                        text = stringResource(R.string.free_presets_title),
+                        color = JarvisColors.IceCyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (preset in FREE_PLAN_PRESETS) {
+                            OutlinedButton(
+                                onClick = { onPresetSelect(preset.baseUrl, preset.model) },
+                                enabled = !dialog.busy,
+                                shape = RectangleShape,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = stringResource(preset.labelRes),
+                                        color = JarvisColors.ElectricCyan,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = stringResource(preset.noteRes),
+                                        color = JarvisColors.TextSecondary,
+                                        fontSize = 9.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.free_presets_hint),
+                        color = JarvisColors.TextSecondary,
+                        fontSize = 9.sp,
                     )
                 }
 
