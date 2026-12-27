@@ -50,7 +50,7 @@ jobs:
           code=0
           gradle :core-domain:test --no-daemon --stacktrace > "$RUNNER_TEMP/test.log" 2>&1 || code=$?
           if [ $code -ne 0 ]; then
-            grep -niE "(FAILED|failed|What went wrong|Caused by|\.kt:)" "$RUNNER_TEMP/test.log" | head -8 | while IFS= read -r line; do
+            grep -niE "(FAILED|failed|What went wrong|Caused by|\.kt:)" "$RUNNER_TEMP/test.log" | head -20 | while IFS= read -r line; do
               line="${line//$'\r'/}"
               printf '::error::%s\n' "${line:0:900}"
             done
