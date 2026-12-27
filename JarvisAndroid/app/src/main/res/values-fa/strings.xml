@@ -108,4 +108,25 @@
     <string name="tile_voice_label">صدای جارویس</string>
     <string name="widget_label">میکروفون جارویس</string>
     <string name="widget_description">برای صحبت با جارویس لمس کنید</string>
+    <string name="daily_title">امروز چه خبر؟</string>
+    <string name="daily_hint">باتری · رم · دما · یادآورها · غروب — بدون اینترنت</string>
+    <string name="daily_edit_location">موقعیت</string>
+    <string name="daily_city_label">شهر</string>
+    <string name="daily_lat_label">عرض جغرافیایی</string>
+    <string name="daily_lng_label">طول جغرافیایی</string>
+    <string name="daily_location_invalid">شهر، عرض (۹۰- تا ۹۰) و طول (۱۸۰- تا ۱۸۰) معتبر نیست</string>
+    <string name="daily_save">ذخیره</string>
+    <string name="memory_ask_hint">از حافظه‌ات بپرس…</string>
+    <string name="memory_ask_button">بپرس</string>
+    <string name="memory_ask_busy">در حال جستجو…</string>
+    <string name="calendar_system_title">تقویم گوشی</string>
+    <string name="calendar_system_note">فقط خواندنی · رویدادهای زمان‌دار امروز · هیچ چیزی از این دستگاه خارج نمی‌شود</string>
+    <string name="calendar_system_enable">فعال‌سازی خواندن تقویم</string>
+    <string name="calendar_system_denied">دسترسی داده نشد — تقویم خوانده نمی‌شود</string>
+    <string name="calendar_system_empty">امروز رویداد زمان‌داری در تقویم گوشی نیست.</string>
+    <string name="calendar_system_refresh">به‌روزرسانی</string>
+    <string name="calendar_overlap_warning">تداخل: «%1$s» و «%2$s» (%3$s دقیقه)</string>
+    <string name="ocr_busy">در حال خواندن متن تصویر…</string>
+    <string name="ocr_failed">خواندن متن تصویر ممکن نشد</string>
+    <string name="ocr_empty">متنی در تصویر پیدا نشد</string>
 </resources>

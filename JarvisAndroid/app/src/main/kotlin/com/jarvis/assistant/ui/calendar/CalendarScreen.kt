@@ -42,20 +42,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jarvis.assistant.R
 import com.jarvis.assistant.core.domain.CalendarTimelineItem
+import com.jarvis.assistant.core.domain.JalaliCalendar
+import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.ui.theme.JarvisColors
+import androidx.compose.ui.platform.LocalContext
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val locale by viewModel.locale.collectAsStateWithLifecycle()
+    val systemEvents by viewModel.systemEvents.collectAsStateWithLifecycle()
+    val systemOverlaps by viewModel.systemOverlaps.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val calendarGranted = remember(context) {
+        context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+    var calendarDenied by remember { mutableStateOf(false) }
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.loadSystemCalendar(context) else calendarDenied = true
+    }
     var showAddDialog by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(calendarGranted) {
+        if (calendarGranted) viewModel.loadSystemCalendar(context)
+    }
+
+    fun formatEpoch(ms: Long): String =
+        if (locale == AppLocale.PERSIAN) {
+            JalaliCalendar.formatJalaliTimestamp(ms)
+        } else {
+            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ms))
+        }
 
     Column(
         modifier = Modifier
@@ -103,6 +135,18 @@ fun CalendarScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            item {
+                SystemCalendarSection(
+                    granted = calendarGranted,
+                    denied = calendarDenied,
+                    events = systemEvents,
+                    overlaps = systemOverlaps,
+                    locale = locale,
+                    onEnable = { calendarPermissionLauncher.launch(android.Manifest.permission.READ_CALENDAR) },
+                    onRefresh = { viewModel.loadSystemCalendar(context) },
+                )
+            }
+
             if (state.timeline.isEmpty()) {
                 item {
                     Column(
@@ -125,10 +169,7 @@ fun CalendarScreen(
                     when (entry) {
                         is CalendarTimelineItem.ReminderEntry -> {
                             val rem = entry.reminder
-                            val formatted = remember(rem.triggerAtEpochMs) {
-                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                                    .format(Date(rem.triggerAtEpochMs))
-                            }
+                            val formatted = remember(locale, rem.triggerAtEpochMs) { formatEpoch(rem.triggerAtEpochMs) }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -177,10 +218,7 @@ fun CalendarScreen(
                         }
 
                         is CalendarTimelineItem.ScheduleEntry -> {
-                            val formatted = remember(entry.timestampEpochMs) {
-                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                                    .format(Date(entry.timestampEpochMs))
-                            }
+                            val formatted = remember(locale, entry.timestampEpochMs) { formatEpoch(entry.timestampEpochMs) }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -266,5 +304,133 @@ fun CalendarScreen(
                 }
             },
         )
+    }
+}
+
+/**
+ * Read-only window into the device calendar (opt-in via READ_CALENDAR runtime permission).
+ * Shows today's timed events and flags time overlaps. Nothing leaves the device.
+ */
+@Composable
+private fun SystemCalendarSection(
+    granted: Boolean,
+    denied: Boolean,
+    events: List<com.jarvis.assistant.core.domain.SystemCalendarEvent>,
+    overlaps: List<com.jarvis.assistant.core.domain.CalendarOverlap>,
+    locale: AppLocale,
+    onEnable: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    fun clock(ms: Long): String {
+        val raw = SimpleDateFormat("HH:mm", Locale.US).format(Date(ms))
+        return if (locale == AppLocale.PERSIAN) JalaliCalendar.toPersianDigits(raw) else raw
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(JarvisColors.HudSurface)
+            .border(1.dp, JarvisColors.CyanHairline)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Outlined.Schedule,
+                contentDescription = null,
+                tint = JarvisColors.ElectricCyan,
+                modifier = Modifier.height(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.calendar_system_title),
+                color = JarvisColors.IceCyan,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.weight(1f),
+            )
+            if (granted) {
+                TextButton(onClick = onRefresh) {
+                    Text(
+                        stringResource(R.string.calendar_system_refresh),
+                        color = JarvisColors.ElectricCyan,
+                        fontSize = 10.sp,
+                    )
+                }
+            }
+        }
+
+        if (!granted) {
+            Text(
+                text = stringResource(R.string.calendar_system_note),
+                color = JarvisColors.TextSecondary,
+                fontSize = 10.sp,
+                lineHeight = 15.sp,
+            )
+            OutlinedButton(onClick = onEnable, shape = RectangleShape) {
+                Text(stringResource(R.string.calendar_system_enable), fontSize = 11.sp)
+            }
+            if (denied) {
+                Text(
+                    text = stringResource(R.string.calendar_system_denied),
+                    color = JarvisColors.DangerRose,
+                    fontSize = 10.sp,
+                )
+            }
+        } else {
+            if (events.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.calendar_system_empty),
+                    color = JarvisColors.TextSecondary,
+                    fontSize = 11.sp,
+                )
+            } else {
+                events.take(6).forEach { ev ->
+                    Column {
+                        Text(
+                            text = "${clock(ev.startEpochMs)}–${clock(ev.endEpochMs)}  ${ev.title}",
+                            color = JarvisColors.TextPrimary,
+                            fontSize = 12.sp,
+                        )
+                        if (ev.calendarName.isNotBlank()) {
+                            Text(
+                                text = ev.calendarName,
+                                color = JarvisColors.TextSecondary,
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                    }
+                }
+                overlaps.forEach { overlap ->
+                    val minutes = if (locale == AppLocale.PERSIAN) {
+                        JalaliCalendar.toPersianDigits(overlap.overlapMinutes.toString())
+                    } else {
+                        overlap.overlapMinutes.toString()
+                    }
+                    Text(
+                        text = stringResource(
+                            R.string.calendar_overlap_warning,
+                            overlap.a.title,
+                            overlap.b.title,
+                            minutes,
+                        ),
+                        color = JarvisColors.AlertAmber,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.calendar_system_note),
+                color = JarvisColors.TextSecondary,
+                fontSize = 9.sp,
+                lineHeight = 13.sp,
+            )
+        }
     }
 }

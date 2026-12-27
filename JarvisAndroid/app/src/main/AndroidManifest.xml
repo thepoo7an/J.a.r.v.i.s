@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Opt-in, runtime-granted: read today's timed events + overlap check (read-only) -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- Optional network permissions — never used in Offline mode -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -38,6 +40,12 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Share image into Jarvis: OCR fully on-device (tess-two, eng+fas) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

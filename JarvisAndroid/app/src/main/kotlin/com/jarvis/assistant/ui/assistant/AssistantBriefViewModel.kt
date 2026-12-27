@@ -3,11 +3,14 @@ package com.jarvis.assistant.ui.assistant
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarvis.assistant.core.datastore.JarvisPreferences
+import com.jarvis.assistant.core.domain.DailyPulseComposer
 import com.jarvis.assistant.core.domain.MorningBriefComposer
+import com.jarvis.assistant.core.domain.SolarCalculator
 import com.jarvis.assistant.data.PublishRepository
 import com.jarvis.assistant.data.ReminderRepository
 import com.jarvis.assistant.platform.alarms.NightlyBriefScheduler
 import com.jarvis.assistant.platform.cloud.CloudChatCoordinator
+import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.platform.telemetry.NetworkCapabilityProbe
 import com.jarvis.assistant.platform.voice.AndroidTtsProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,12 +21,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.TimeZone
 import javax.inject.Inject
 
 data class BriefUiState(
     val busy: Boolean = false,
     val text: String? = null,
     val nightlyEnabled: Boolean = false,
+)
+
+data class DailyPulseState(
+    val busy: Boolean = false,
+    val text: String? = null,
+    val city: String = "تهران",
+    val latitude: Double = 35.6892,
+    val longitude: Double = 51.3890,
+    val locationError: Boolean = false,
 )
 
 /**
@@ -41,15 +54,22 @@ class AssistantBriefViewModel @Inject constructor(
     private val cloudCoordinator: CloudChatCoordinator,
     private val ttsProvider: AndroidTtsProvider,
     private val nightlyScheduler: NightlyBriefScheduler,
+    private val telemetryMonitor: DeviceTelemetryMonitor,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BriefUiState())
     val uiState: StateFlow<BriefUiState> = _uiState.asStateFlow()
 
+    private val _dailyPulse = MutableStateFlow(DailyPulseState())
+    val dailyPulse: StateFlow<DailyPulseState> = _dailyPulse.asStateFlow()
+
     init {
         viewModelScope.launch {
-            val enabled = preferences.preferencesFlow.first().nightlyBriefEnabled
-            _uiState.update { it.copy(nightlyEnabled = enabled) }
+            val prefs = preferences.preferencesFlow.first()
+            _uiState.update { it.copy(nightlyEnabled = prefs.nightlyBriefEnabled) }
+            _dailyPulse.update {
+                it.copy(city = prefs.dailyCity, latitude = prefs.dailySunsetLat, longitude = prefs.dailySunsetLng)
+            }
         }
     }
 
@@ -100,6 +120,70 @@ class AssistantBriefViewModel @Inject constructor(
             )
             _uiState.update { it.copy(busy = false, text = text) }
             ttsProvider.speak(text, voiceId = locale.tag, rate = 1.0f, volume = 0.9f)
+        }
+    }
+
+    /** «امروز چه خبر؟» — fully offline: device health + reminders + publishes + local sunset. */
+    fun buildDailyPulse() {
+        viewModelScope.launch {
+            if (_dailyPulse.value.busy) return@launch
+            _dailyPulse.update { it.copy(busy = true, locationError = false) }
+            val prefs = preferences.preferencesFlow.first()
+            val locale = prefs.locale
+            val now = System.currentTimeMillis()
+            val telemetry = runCatching { telemetryMonitor.capture() }.getOrNull()
+            val (dayStart, dayEnd) = dayRange(now)
+            val reminders = reminderRepository.reminders.first()
+                .filter { it.triggerAtEpochMs in dayStart until dayEnd }
+            val publishToday = publishRepository.schedules.first()
+                .count { it.scheduledAtEpochMs in dayStart until dayEnd }
+            val tz = TimeZone.getDefault()
+            val offsetMin = tz.getOffset(now) / 60_000
+            val sunset = SolarCalculator.sunTimesForDate(
+                now, prefs.dailySunsetLat, prefs.dailySunsetLng, offsetMin, tz,
+            ).sunsetEpochMs
+            val text = DailyPulseComposer.build(
+                nowEpochMs = now,
+                locale = locale,
+                telemetry = telemetry,
+                remindersToday = reminders,
+                publishTodayCount = publishToday,
+                sunsetTodayMs = sunset,
+                sunsetCity = prefs.dailyCity,
+            )
+            _dailyPulse.update { it.copy(busy = false, text = text) }
+            ttsProvider.speak(text, voiceId = locale.tag, rate = 1.0f, volume = 0.9f)
+        }
+    }
+
+    fun dismissDailyPulse() {
+        _dailyPulse.update { it.copy(text = null) }
+    }
+
+    fun speakDailyPulseAgain() {
+        val text = _dailyPulse.value.text ?: return
+        viewModelScope.launch {
+            val locale = preferences.preferencesFlow.first().locale
+            ttsProvider.speak(text, voiceId = locale.tag, rate = 1.0f, volume = 0.9f)
+        }
+    }
+
+    /** Validates + saves the sunset location used by the offline calculation. */
+    fun saveSunsetLocation(city: String, latText: String, lngText: String) {
+        val lat = latText.trim().toDoubleOrNull()
+        val lng = lngText.trim().toDoubleOrNull()
+        val cleanCity = city.trim().take(40)
+        val valid = cleanCity.isNotEmpty() && lat != null && lng != null &&
+            lat in -90.0..90.0 && lng in -180.0..180.0
+        if (!valid) {
+            _dailyPulse.update { it.copy(locationError = true) }
+            return
+        }
+        viewModelScope.launch {
+            preferences.setDailySunsetLocation(cleanCity, lat!!, lng!!)
+            _dailyPulse.update {
+                it.copy(city = cleanCity, latitude = lat, longitude = lng, locationError = false)
+            }
         }
     }
 

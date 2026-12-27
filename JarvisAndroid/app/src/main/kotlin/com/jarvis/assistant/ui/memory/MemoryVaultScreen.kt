@@ -2,6 +2,7 @@ package com.jarvis.assistant.ui.memory
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,8 @@ fun MemoryVaultScreen(
     viewModel: MemoryVaultViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val askState by viewModel.askState.collectAsStateWithLifecycle()
+    var askQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -108,6 +111,67 @@ fun MemoryVaultScreen(
                 unfocusedTextColor = JarvisColors.TextPrimary,
             ),
         )
+
+        Spacer(Modifier.height(8.dp))
+
+        // «Ask your memory» — extractive local answer, no LLM, nothing leaves the device
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = askQuery,
+                onValueChange = { askQuery = it },
+                placeholder = { Text(stringResource(R.string.memory_ask_hint), fontSize = 13.sp) },
+                singleLine = true,
+                shape = RectangleShape,
+                modifier = Modifier.weight(1f),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = JarvisColors.ElectricCyan,
+                    unfocusedBorderColor = JarvisColors.CyanHairline,
+                    focusedTextColor = JarvisColors.TextPrimary,
+                    unfocusedTextColor = JarvisColors.TextPrimary,
+                ),
+            )
+            Button(
+                onClick = { viewModel.askMemory(askQuery) },
+                enabled = !askState.busy && askQuery.isNotBlank(),
+                shape = RectangleShape,
+            ) {
+                Text(
+                    if (askState.busy) stringResource(R.string.memory_ask_busy) else stringResource(R.string.memory_ask_button),
+                    fontSize = 12.sp,
+                )
+            }
+        }
+
+        askState.answer?.let { answer ->
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(JarvisColors.HudSurface)
+                    .border(1.dp, JarvisColors.CyanHairline)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = viewModel::clearAskAnswer) {
+                        Text(stringResource(R.string.action_cancel), color = JarvisColors.TextSecondary, fontSize = 11.sp)
+                    }
+                }
+                Text(
+                    text = answer,
+                    color = JarvisColors.TextPrimary,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
+                )
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
 

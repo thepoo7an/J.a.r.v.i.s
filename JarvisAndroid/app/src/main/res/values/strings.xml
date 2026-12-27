@@ -108,4 +108,25 @@
     <string name="tile_voice_label">Jarvis Voice</string>
     <string name="widget_label">Jarvis Mic</string>
     <string name="widget_description">Tap to talk to Jarvis</string>
+    <string name="daily_title">DAILY PULSE</string>
+    <string name="daily_hint">Battery · RAM · thermals · reminders · sunset — offline</string>
+    <string name="daily_edit_location">Location</string>
+    <string name="daily_city_label">City</string>
+    <string name="daily_lat_label">Latitude</string>
+    <string name="daily_lng_label">Longitude</string>
+    <string name="daily_location_invalid">Enter a valid city, latitude (-90..90) and longitude (-180..180)</string>
+    <string name="daily_save">Save</string>
+    <string name="memory_ask_hint">Ask your memory…</string>
+    <string name="memory_ask_button">Ask</string>
+    <string name="memory_ask_busy">Working…</string>
+    <string name="calendar_system_title">PHONE CALENDAR</string>
+    <string name="calendar_system_note">Read-only · today, timed events · never leaves this device</string>
+    <string name="calendar_system_enable">Allow reading calendar</string>
+    <string name="calendar_system_denied">Permission not granted — calendar stays unread</string>
+    <string name="calendar_system_empty">No timed events in your phone calendar today.</string>
+    <string name="calendar_system_refresh">Refresh</string>
+    <string name="calendar_overlap_warning">Overlap: «%1$s» and «%2$s» (%3$s min)</string>
+    <string name="ocr_busy">Reading image locally…</string>
+    <string name="ocr_failed">Could not read text from image</string>
+    <string name="ocr_empty">No text found in image</string>
 </resources>

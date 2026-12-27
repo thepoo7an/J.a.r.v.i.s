@@ -26,7 +26,12 @@ object MorningBriefComposer {
         researchHeadline: String? = null,
     ): String {
         val devLocale = if (locale == AppLocale.PERSIAN) Locale("fa", "IR") else Locale.US
-        val dateLine = SimpleDateFormat("EEEE d MMMM", devLocale).format(Date(nowEpochMs))
+        // Persian locale gets a real Jalali date line (۵ شنبه …), independent of device locale.
+        val dateLine = if (locale == AppLocale.PERSIAN) {
+            JalaliCalendar.formatJalaliDateLine(nowEpochMs)
+        } else {
+            SimpleDateFormat("EEEE d MMMM", devLocale).format(Date(nowEpochMs))
+        }
         val timeFmt = SimpleDateFormat("HH:mm", devLocale)
         val active = remindersToday.filterNot { it.isCompleted }.sortedBy { it.triggerAtEpochMs }
         val publish = publishToday.sortedBy { it.scheduledAtEpochMs }

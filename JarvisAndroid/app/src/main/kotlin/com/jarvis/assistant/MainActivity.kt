@@ -1,6 +1,9 @@
 package com.jarvis.assistant
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -27,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,7 +64,10 @@ import com.jarvis.assistant.core.model.MemoryRepository
 import com.jarvis.assistant.data.AgentActivityTracker
 import com.jarvis.assistant.data.PublishRepository
 import com.jarvis.assistant.data.ReminderRepository
+import com.jarvis.assistant.platform.ocr.ImageOcr
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.jarvis.assistant.ui.assistant.AssistantDashboardScreen
 import com.jarvis.assistant.ui.calendar.CalendarScreen
 import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
@@ -95,6 +102,9 @@ private data class HudNavItem(
 /** One-shot entry actions produced from launcher/share/tile/widget intents. */
 private sealed interface JarvisEntry {
     data class Share(val text: String) : JarvisEntry
+
+    /** Image shared into the app — decoded and OCR'd locally (see ImageOcr). */
+    data class ShareImage(val uri: Uri) : JarvisEntry
     data object AutoListen : JarvisEntry
     data object AutoBrief : JarvisEntry
 }
@@ -107,6 +117,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var reminderRepository: ReminderRepository
     @Inject lateinit var telemetryMonitor: DeviceTelemetryMonitor
     @Inject lateinit var activityTracker: AgentActivityTracker
+    @Inject lateinit var imageOcr: ImageOcr
 
     private val entryEvents = MutableStateFlow<JarvisEntry?>(null)
 
@@ -126,6 +137,8 @@ class MainActivity : ComponentActivity() {
                 var hudState by remember { mutableStateOf(HudCoreState.IDLE) }
                 var pendingCommand by remember { mutableStateOf<String?>(null) }
                 var pendingShare by remember { mutableStateOf<String?>(null) }
+                var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
+                var ocrBusy by remember { mutableStateOf(false) }
                 var pendingAutoListen by remember { mutableStateOf(false) }
                 var pendingAutoBrief by remember { mutableStateOf(false) }
                 var bootDone by remember { mutableStateOf(false) }
@@ -139,6 +152,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(entry) {
                     when (val e = entry) {
                         is JarvisEntry.Share -> pendingShare = e.text
+                        is JarvisEntry.ShareImage -> pendingImageUri = e.uri
                         JarvisEntry.AutoListen -> {
                             pendingAutoListen = true
                             navController.navigate(JarvisRoutes.CONVERSATIONS) { launchSingleTop = true }
@@ -154,6 +168,33 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     delay(1500)
                     bootDone = true
+                }
+
+                // Image shared into Jarvis: decode scaled-down, OCR fully on-device, feed the share sheet.
+                LaunchedEffect(pendingImageUri) {
+                    val uri = pendingImageUri ?: return@LaunchedEffect
+                    ocrBusy = true
+                    val bitmap = withContext(Dispatchers.IO) { decodeScaledBitmap(context, uri) }
+                    if (bitmap == null) {
+                        Toast.makeText(context, context.getString(R.string.ocr_failed), Toast.LENGTH_LONG).show()
+                        ocrBusy = false
+                        pendingImageUri = null
+                        return@LaunchedEffect
+                    }
+                    val result = imageOcr.recognize(bitmap)
+                    bitmap.recycle()
+                    val text = result.getOrNull()?.trim().orEmpty()
+                    when {
+                        result.isFailure -> {
+                            Toast.makeText(context, context.getString(R.string.ocr_failed), Toast.LENGTH_LONG).show()
+                        }
+                        text.isBlank() -> {
+                            Toast.makeText(context, context.getString(R.string.ocr_empty), Toast.LENGTH_LONG).show()
+                        }
+                        else -> pendingShare = text
+                    }
+                    ocrBusy = false
+                    pendingImageUri = null
                 }
 
                 val backStackEntry by navController.currentBackStackEntryAsState()
@@ -321,6 +362,31 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        if (ocrBusy) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(JarvisColors.OledBackground.copy(alpha = 0.72f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = JarvisColors.ElectricCyan,
+                                        strokeWidth = 2.5.dp,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.ocr_busy),
+                                        color = JarvisColors.IceCyan,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+
                         pendingShare?.let { sharedText ->
                             ShareAssistantDialog(
                                 sharedText = sharedText,
@@ -387,6 +453,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Decode a shared image bounded to ~1600px on the long edge for the OCR engine. */
+    private fun decodeScaledBitmap(context: android.content.Context, uri: Uri): Bitmap? {
+        return try {
+            val probe = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, probe) }
+            var sample = 1
+            while (maxOf(probe.outWidth, probe.outHeight) / sample > 1600 && sample < 32) {
+                sample *= 2
+            }
+            val bounds = BitmapFactory.Options().apply { inSampleSize = sample }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -399,6 +481,11 @@ class MainActivity : ComponentActivity() {
             intent.action == Intent.ACTION_SEND && intent.type == "text/plain" -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(8000)
                 if (!text.isNullOrBlank()) entryEvents.value = JarvisEntry.Share(text)
+            }
+            intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true -> {
+                @Suppress("DEPRECATION")
+                val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (uri != null) entryEvents.value = JarvisEntry.ShareImage(uri)
             }
             intent.getBooleanExtra(JarvisActions.EXTRA_AUTO_LISTEN, false) ->
                 entryEvents.value = JarvisEntry.AutoListen

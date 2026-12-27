@@ -2,10 +2,14 @@ package com.jarvis.assistant.ui.memory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jarvis.assistant.core.domain.MemoryAnswerComposer
+import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.MemoryItem
 import com.jarvis.assistant.core.model.MemoryLayer
 import com.jarvis.assistant.core.model.MemoryRepository
+import com.jarvis.assistant.core.datastore.JarvisPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +19,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+
+data class MemoryAskState(
+    val busy: Boolean = false,
+    val answer: String? = null,
+)
 
 data class MemoryVaultUiState(
     val items: List<MemoryItem> = emptyList(),
@@ -27,7 +36,11 @@ data class MemoryVaultUiState(
 @HiltViewModel
 class MemoryVaultViewModel @Inject constructor(
     private val memoryRepository: MemoryRepository,
+    private val preferences: JarvisPreferences,
 ) : ViewModel() {
+
+    private val _askState = MutableStateFlow(MemoryAskState())
+    val askState: StateFlow<MemoryAskState> = _askState.asStateFlow()
 
     private val searchQuery = MutableStateFlow("")
     private val selectedLayer = MutableStateFlow<MemoryLayer?>(null)
@@ -79,6 +92,34 @@ class MemoryVaultViewModel @Inject constructor(
 
     fun onLayerSelected(layer: MemoryLayer?) {
         selectedLayer.value = layer
+    }
+
+    /**
+     * «Ask your memory» — extractive answer from consented LOCAL memory only.
+     * No LLM anywhere in this path, so nothing that is not in the user's memory can be invented.
+     */
+    fun askMemory(query: String) {
+        val clean = query.trim()
+        if (clean.isBlank() || _askState.value.busy) return
+        viewModelScope.launch {
+            _askState.value = MemoryAskState(busy = true, answer = _askState.value.answer)
+            val locale = runCatching { preferences.preferencesFlow.first().locale }.getOrDefault(AppLocale.PERSIAN)
+            val hits = runCatching {
+                memoryRepository.searchConsented(
+                    query = clean,
+                    layers = MemoryLayer.entries.toSet(),
+                    limit = 5,
+                )
+            }.getOrDefault(emptyList())
+            _askState.value = MemoryAskState(
+                busy = false,
+                answer = MemoryAnswerComposer.buildAnswer(clean, hits, locale),
+            )
+        }
+    }
+
+    fun clearAskAnswer() {
+        _askState.value = MemoryAskState()
     }
 
     fun addMemory(

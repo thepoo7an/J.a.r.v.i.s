@@ -32,6 +32,8 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -328,6 +330,141 @@ fun AssistantDashboardScreen(
                     color = JarvisColors.ElectricCyan,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
+                )
+            }
+        }
+
+        // «امروز چه خبر؟» — fully offline: device health + reminders + publishes + local sunset
+        val dailyState by briefViewModel.dailyPulse.collectAsState()
+        var dailyEditorOpen by remember { mutableStateOf(false) }
+        var dailyCity by remember(dailyState.city) { mutableStateOf(dailyState.city) }
+        var dailyLat by remember(dailyState.latitude) { mutableStateOf(dailyState.latitude.toString()) }
+        var dailyLng by remember(dailyState.longitude) { mutableStateOf(dailyState.longitude.toString()) }
+        Spacer(Modifier.height(10.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JarvisColors.CyanHairline)
+                .background(JarvisColors.HudSurface)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = JarvisColors.ElectricCyan, modifier = Modifier.size(20.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.daily_title),
+                        color = JarvisColors.IceCyan,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.5.sp,
+                    )
+                    Text(
+                        text = stringResource(R.string.daily_hint),
+                        color = JarvisColors.TextSecondary,
+                        fontSize = 9.5.sp,
+                    )
+                }
+                androidx.compose.material3.TextButton(onClick = { dailyEditorOpen = !dailyEditorOpen }) {
+                    Text(
+                        text = stringResource(R.string.daily_edit_location).uppercase(),
+                        color = JarvisColors.TextSecondary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp,
+                    )
+                }
+                Text(
+                    text = if (dailyState.busy) stringResource(R.string.brief_building) else "GO",
+                    color = JarvisColors.ElectricCyan,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    modifier = Modifier.clickable { briefViewModel.buildDailyPulse() },
+                )
+            }
+            if (dailyEditorOpen) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = dailyCity,
+                    onValueChange = { dailyCity = it },
+                    label = { Text(stringResource(R.string.daily_city_label), fontSize = 11.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = dailyLat,
+                        onValueChange = { dailyLat = it },
+                        label = { Text(stringResource(R.string.daily_lat_label), fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = dailyLng,
+                        onValueChange = { dailyLng = it },
+                        label = { Text(stringResource(R.string.daily_lng_label), fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (dailyState.locationError) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.daily_location_invalid),
+                        color = JarvisColors.DangerRose,
+                        fontSize = 10.sp,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = {
+                    briefViewModel.saveSunsetLocation(dailyCity, dailyLat, dailyLng)
+                    dailyEditorOpen = false
+                }) {
+                    Text(stringResource(R.string.daily_save), fontSize = 11.sp)
+                }
+            }
+        }
+
+        dailyState.text?.let { pulse ->
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, JarvisColors.CyanHairline)
+                    .background(JarvisColors.HudSurface)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.daily_title),
+                        color = JarvisColors.IceCyan,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.5.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        androidx.compose.material3.IconButton(onClick = { briefViewModel.speakDailyPulseAgain() }) {
+                            Icon(Icons.Rounded.VolumeUp, contentDescription = stringResource(R.string.brief_speak), tint = JarvisColors.ElectricCyan)
+                        }
+                        androidx.compose.material3.IconButton(onClick = { briefViewModel.dismissDailyPulse() }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.brief_close), tint = JarvisColors.TextSecondary)
+                        }
+                    }
+                }
+                Text(
+                    text = pulse,
+                    color = JarvisColors.TextPrimary,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
                 )
             }
         }

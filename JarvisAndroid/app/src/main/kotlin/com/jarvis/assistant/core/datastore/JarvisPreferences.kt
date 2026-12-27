@@ -29,6 +29,10 @@ data class UserPreferences(
     val openAiModel: String = "gpt-4o-mini",
     /** Nightly "read my day back" routine at 23:00 — posts a notification only, never speaks without user action. */
     val nightlyBriefEnabled: Boolean = false,
+    /** «امروز چه خبر؟» — city + coordinates for the offline sunset calculation (default: Tehran). */
+    val dailyCity: String = "تهران",
+    val dailySunsetLat: Double = 35.6892,
+    val dailySunsetLng: Double = 51.3890,
 )
 
 @Singleton
@@ -46,6 +50,9 @@ class JarvisPreferences @Inject constructor(
         val OPENAI_BASE_URL = stringPreferencesKey("cloud_openai_base_url")
         val OPENAI_MODEL = stringPreferencesKey("cloud_openai_model")
         val NIGHTLY_BRIEF = booleanPreferencesKey("routine_nightly_brief")
+        val DAILY_CITY = stringPreferencesKey("daily_city")
+        val DAILY_SUNSET_LAT = stringPreferencesKey("daily_sunset_lat")
+        val DAILY_SUNSET_LNG = stringPreferencesKey("daily_sunset_lng")
     }
 
     private fun cipherKey(slot: String) = stringPreferencesKey("cloud_cipher_$slot")
@@ -66,6 +73,9 @@ class JarvisPreferences @Inject constructor(
             openAiBaseUrl = prefs[Keys.OPENAI_BASE_URL] ?: "https://api.openai.com/v1",
             openAiModel = prefs[Keys.OPENAI_MODEL] ?: "gpt-4o-mini",
             nightlyBriefEnabled = prefs[Keys.NIGHTLY_BRIEF] ?: false,
+            dailyCity = prefs[Keys.DAILY_CITY] ?: "تهران",
+            dailySunsetLat = prefs[Keys.DAILY_SUNSET_LAT]?.toDoubleOrNull() ?: 35.6892,
+            dailySunsetLng = prefs[Keys.DAILY_SUNSET_LNG]?.toDoubleOrNull() ?: 51.3890,
         )
     }
 
@@ -91,6 +101,14 @@ class JarvisPreferences @Inject constructor(
 
     suspend fun setNightlyBriefEnabled(enabled: Boolean) {
         context.jarvisDataStore.edit { it[Keys.NIGHTLY_BRIEF] = enabled }
+    }
+
+    suspend fun setDailySunsetLocation(city: String, latitude: Double, longitude: Double) {
+        context.jarvisDataStore.edit { prefs ->
+            prefs[Keys.DAILY_CITY] = city.trim().take(40)
+            prefs[Keys.DAILY_SUNSET_LAT] = latitude.toString()
+            prefs[Keys.DAILY_SUNSET_LNG] = longitude.toString()
+        }
     }
 
     suspend fun setCloudProvider(provider: String) {
