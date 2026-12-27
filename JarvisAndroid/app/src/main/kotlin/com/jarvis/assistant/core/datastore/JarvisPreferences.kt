@@ -27,6 +27,8 @@ data class UserPreferences(
     val geminiModel: String = "gemini-2.5-flash",
     val openAiBaseUrl: String = "https://api.openai.com/v1",
     val openAiModel: String = "gpt-4o-mini",
+    /** Nightly "read my day back" routine at 23:00 — posts a notification only, never speaks without user action. */
+    val nightlyBriefEnabled: Boolean = false,
 )
 
 @Singleton
@@ -43,6 +45,7 @@ class JarvisPreferences @Inject constructor(
         val GEMINI_MODEL = stringPreferencesKey("cloud_gemini_model")
         val OPENAI_BASE_URL = stringPreferencesKey("cloud_openai_base_url")
         val OPENAI_MODEL = stringPreferencesKey("cloud_openai_model")
+        val NIGHTLY_BRIEF = booleanPreferencesKey("routine_nightly_brief")
     }
 
     private fun cipherKey(slot: String) = stringPreferencesKey("cloud_cipher_$slot")
@@ -62,6 +65,7 @@ class JarvisPreferences @Inject constructor(
             geminiModel = prefs[Keys.GEMINI_MODEL] ?: "gemini-2.5-flash",
             openAiBaseUrl = prefs[Keys.OPENAI_BASE_URL] ?: "https://api.openai.com/v1",
             openAiModel = prefs[Keys.OPENAI_MODEL] ?: "gpt-4o-mini",
+            nightlyBriefEnabled = prefs[Keys.NIGHTLY_BRIEF] ?: false,
         )
     }
 
@@ -83,6 +87,10 @@ class JarvisPreferences @Inject constructor(
 
     suspend fun setCloudConsentForSensitive(enabled: Boolean) {
         context.jarvisDataStore.edit { it[Keys.CLOUD_CONSENT] = enabled }
+    }
+
+    suspend fun setNightlyBriefEnabled(enabled: Boolean) {
+        context.jarvisDataStore.edit { it[Keys.NIGHTLY_BRIEF] = enabled }
     }
 
     suspend fun setCloudProvider(provider: String) {

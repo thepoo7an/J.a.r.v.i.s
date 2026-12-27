@@ -20,14 +20,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +58,7 @@ import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.ui.hud.JarvisRadialHud
 import com.jarvis.assistant.ui.hud.LiveActivityStrip
 import com.jarvis.assistant.ui.theme.JarvisColors
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun AssistantDashboardScreen(
@@ -59,12 +68,23 @@ fun AssistantDashboardScreen(
     memoryCount: Int,
     telemetry: DeviceTelemetrySnapshot? = null,
     latestActivity: AgentActivityEvent? = null,
+    autoBrief: Boolean = false,
+    onAutoBriefConsumed: () -> Unit = {},
     onSelectMode: (RouterMode) -> Unit,
     onActivateVoice: () -> Unit,
     onSubmitCommand: (String) -> Unit,
     onOpenSection: (String) -> Unit,
+    briefViewModel: AssistantBriefViewModel = hiltViewModel(),
 ) {
     var commandText by remember { mutableStateOf("") }
+    val briefState by briefViewModel.uiState.collectAsState()
+
+    LaunchedEffect(autoBrief) {
+        if (autoBrief) {
+            briefViewModel.buildBrief()
+            onAutoBriefConsumed()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -270,6 +290,124 @@ fun AssistantDashboardScreen(
             QuickHudTile(Icons.Rounded.Publish, stringResource(R.string.quick_publish), Modifier.weight(1f)) {
                 onOpenSection("publish")
             }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Morning Brief — Persian/English TTS read of today's plan + grounded headline
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JarvisColors.CyanHairline)
+                .background(JarvisColors.HudSurface)
+                .clickable { briefViewModel.buildBrief() }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = JarvisColors.ElectricCyan, modifier = Modifier.size(20.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.brief_title),
+                        color = JarvisColors.IceCyan,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.5.sp,
+                    )
+                    Text(
+                        text = stringResource(R.string.brief_hint),
+                        color = JarvisColors.TextSecondary,
+                        fontSize = 9.5.sp,
+                    )
+                }
+                Text(
+                    text = if (briefState.busy) stringResource(R.string.brief_building) else "GO",
+                    color = JarvisColors.ElectricCyan,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+
+        briefState.text?.let { briefText ->
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, JarvisColors.CyanHairline)
+                    .background(JarvisColors.HudSurface)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.brief_title),
+                        color = JarvisColors.IceCyan,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.5.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        androidx.compose.material3.IconButton(onClick = { briefViewModel.speakAgain() }) {
+                            Icon(Icons.Rounded.VolumeUp, contentDescription = stringResource(R.string.brief_speak), tint = JarvisColors.ElectricCyan)
+                        }
+                        androidx.compose.material3.IconButton(onClick = { briefViewModel.dismissBrief() }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.brief_close), tint = JarvisColors.TextSecondary)
+                        }
+                    }
+                }
+                Text(
+                    text = briefText,
+                    color = JarvisColors.TextPrimary,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Nightly 23:00 routine — posts a notification only; TTS still needs a tap
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JarvisColors.CyanHairline)
+                .background(JarvisColors.HudSurface)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = JarvisColors.ElectricCyan, modifier = Modifier.size(18.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.routine_title),
+                    color = JarvisColors.TextPrimary,
+                    fontSize = 11.5.sp,
+                )
+                Text(
+                    text = stringResource(R.string.routine_hint),
+                    color = JarvisColors.TextSecondary,
+                    fontSize = 9.5.sp,
+                )
+            }
+            Switch(
+                checked = briefState.nightlyEnabled,
+                onCheckedChange = { briefViewModel.toggleNightly(it) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = JarvisColors.OledBackground,
+                    checkedTrackColor = JarvisColors.ElectricCyan,
+                    uncheckedThumbColor = JarvisColors.TextSecondary,
+                    uncheckedTrackColor = JarvisColors.HudSurfaceElevated,
+                    uncheckedBorderColor = JarvisColors.CyanHairline,
+                ),
+            )
         }
 
         latestActivity?.let { event ->

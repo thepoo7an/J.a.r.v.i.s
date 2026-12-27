@@ -1,11 +1,21 @@
 package com.jarvis.assistant
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -27,8 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -42,8 +54,12 @@ import androidx.navigation.compose.rememberNavController
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.datastore.UserPreferences
 import com.jarvis.assistant.core.model.HudCoreState
+import com.jarvis.assistant.core.model.MemoryItem
+import com.jarvis.assistant.core.model.MemoryLayer
 import com.jarvis.assistant.core.model.MemoryRepository
 import com.jarvis.assistant.data.AgentActivityTracker
+import com.jarvis.assistant.data.PublishRepository
+import com.jarvis.assistant.data.ReminderRepository
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.ui.assistant.AssistantDashboardScreen
 import com.jarvis.assistant.ui.calendar.CalendarScreen
@@ -51,10 +67,14 @@ import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
 import com.jarvis.assistant.ui.conversations.ConversationsScreen
 import com.jarvis.assistant.ui.memory.MemoryVaultScreen
 import com.jarvis.assistant.ui.publish.PublishScreen
+import com.jarvis.assistant.ui.share.ShareAssistantDialog
 import com.jarvis.assistant.ui.theme.JarvisColors
 import com.jarvis.assistant.ui.theme.JarvisTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 object JarvisRoutes {
@@ -72,18 +92,31 @@ private data class HudNavItem(
     val icon: ImageVector,
 )
 
+/** One-shot entry actions produced from launcher/share/tile/widget intents. */
+private sealed interface JarvisEntry {
+    data class Share(val text: String) : JarvisEntry
+    data object AutoListen : JarvisEntry
+    data object AutoBrief : JarvisEntry
+}
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: JarvisPreferences
     @Inject lateinit var memoryRepository: MemoryRepository
+    @Inject lateinit var publishRepository: PublishRepository
+    @Inject lateinit var reminderRepository: ReminderRepository
     @Inject lateinit var telemetryMonitor: DeviceTelemetryMonitor
     @Inject lateinit var activityTracker: AgentActivityTracker
+
+    private val entryEvents = MutableStateFlow<JarvisEntry?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        consumeIntent(intent)
         setContent {
             JarvisTheme {
+                val context = LocalContext.current
                 val prefs by preferences.preferencesFlow.collectAsState(initial = UserPreferences())
                 val memories by memoryRepository.observeAll(null).collectAsState(initial = emptyList())
                 val activities by activityTracker.events.collectAsState()
@@ -92,6 +125,36 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 var hudState by remember { mutableStateOf(HudCoreState.IDLE) }
                 var pendingCommand by remember { mutableStateOf<String?>(null) }
+                var pendingShare by remember { mutableStateOf<String?>(null) }
+                var pendingAutoListen by remember { mutableStateOf(false) }
+                var pendingAutoBrief by remember { mutableStateOf(false) }
+                var bootDone by remember { mutableStateOf(false) }
+                val bootAlpha by animateFloatAsState(
+                    targetValue = if (bootDone) 0f else 1f,
+                    animationSpec = tween(650),
+                    label = "jarvisBoot",
+                )
+
+                val entry by entryEvents.collectAsState()
+                LaunchedEffect(entry) {
+                    when (val e = entry) {
+                        is JarvisEntry.Share -> pendingShare = e.text
+                        JarvisEntry.AutoListen -> {
+                            pendingAutoListen = true
+                            navController.navigate(JarvisRoutes.CONVERSATIONS) { launchSingleTop = true }
+                        }
+                        JarvisEntry.AutoBrief -> {
+                            pendingAutoBrief = true
+                            navController.navigate(JarvisRoutes.ASSISTANT)
+                        }
+                        null -> Unit
+                    }
+                    entryEvents.value = null
+                }
+                LaunchedEffect(Unit) {
+                    delay(1500)
+                    bootDone = true
+                }
 
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route ?: JarvisRoutes.ASSISTANT
@@ -125,98 +188,222 @@ class MainActivity : ComponentActivity() {
                 }
 
                 CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                    Scaffold(
-                        containerColor = JarvisColors.OledBackground,
-                        bottomBar = {
-                            NavigationBar(
-                                containerColor = JarvisColors.HudSurface,
-                                tonalElevation = 0.dp,
-                                modifier = Modifier.border(1.dp, JarvisColors.CyanHairline),
+                    Box(Modifier.fillMaxSize()) {
+                        Scaffold(
+                            containerColor = JarvisColors.OledBackground,
+                            bottomBar = {
+                                NavigationBar(
+                                    containerColor = JarvisColors.HudSurface,
+                                    tonalElevation = 0.dp,
+                                    modifier = Modifier.border(1.dp, JarvisColors.CyanHairline),
+                                ) {
+                                    navItems.forEach { item ->
+                                        val selected = currentRoute == item.route
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = { navigateToTab(item.route) },
+                                            icon = { Icon(item.icon, contentDescription = null) },
+                                            label = {
+                                                Text(
+                                                    text = stringResource(item.labelRes),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    fontSize = 9.5.sp,
+                                                )
+                                            },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = JarvisColors.ElectricCyan,
+                                                selectedTextColor = JarvisColors.IceCyan,
+                                                unselectedIconColor = JarvisColors.TextSecondary,
+                                                unselectedTextColor = JarvisColors.TextSecondary,
+                                                indicatorColor = JarvisColors.ElectricCyan.copy(alpha = 0.14f),
+                                            ),
+                                        )
+                                    }
+                                }
+                            },
+                        ) { innerPadding ->
+                            NavHost(
+                                navController = navController,
+                                startDestination = JarvisRoutes.ASSISTANT,
+                                modifier = Modifier.padding(innerPadding),
                             ) {
-                                navItems.forEach { item ->
-                                    val selected = currentRoute == item.route
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { navigateToTab(item.route) },
-                                        icon = { Icon(item.icon, contentDescription = null) },
-                                        label = {
-                                            Text(
-                                                text = stringResource(item.labelRes),
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                fontSize = 9.5.sp,
-                                            )
+                                composable(JarvisRoutes.ASSISTANT) {
+                                    AssistantDashboardScreen(
+                                        routerMode = prefs.routerMode,
+                                        hudState = hudState,
+                                        activeModelLabel = "Local Rule Engine",
+                                        memoryCount = memories.size,
+                                        telemetry = telemetry,
+                                        latestActivity = activities.firstOrNull(),
+                                        autoBrief = pendingAutoBrief,
+                                        onAutoBriefConsumed = { pendingAutoBrief = false },
+                                        onSelectMode = { mode ->
+                                            scope.launch { preferences.setRouterMode(mode) }
                                         },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = JarvisColors.ElectricCyan,
-                                            selectedTextColor = JarvisColors.IceCyan,
-                                            unselectedIconColor = JarvisColors.TextSecondary,
-                                            unselectedTextColor = JarvisColors.TextSecondary,
-                                            indicatorColor = JarvisColors.ElectricCyan.copy(alpha = 0.14f),
-                                        ),
+                                        onActivateVoice = {
+                                            hudState = if (hudState == HudCoreState.LISTENING) {
+                                                HudCoreState.IDLE
+                                            } else {
+                                                HudCoreState.LISTENING
+                                            }
+                                        },
+                                        onSubmitCommand = { text ->
+                                            pendingCommand = text
+                                            hudState = HudCoreState.THINKING
+                                            navigateToTab(JarvisRoutes.CONVERSATIONS)
+                                        },
+                                        onOpenSection = { route ->
+                                            navigateToTab(route)
+                                        },
+                                    )
+                                }
+                                composable(JarvisRoutes.CONVERSATIONS) {
+                                    ConversationsScreen(
+                                        initialPrompt = pendingCommand,
+                                        onConsumeInitialPrompt = {
+                                            pendingCommand = null
+                                            hudState = HudCoreState.IDLE
+                                        },
+                                        autoListen = pendingAutoListen,
+                                        onAutoListenConsumed = { pendingAutoListen = false },
+                                    )
+                                }
+                                composable(JarvisRoutes.CAPABILITIES) {
+                                    CapabilitiesScreen()
+                                }
+                                composable(JarvisRoutes.PUBLISH) {
+                                    PublishScreen()
+                                }
+                                composable(JarvisRoutes.CALENDAR) {
+                                    CalendarScreen()
+                                }
+                                composable(JarvisRoutes.MEMORY) {
+                                    MemoryVaultScreen()
+                                }
+                            }
+                        }
+
+                        // "J.A.R.V.I.S. — SYSTEM ONLINE" splash, fades out on cold start
+                        if (bootAlpha > 0.02f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(JarvisColors.OledBackground.copy(alpha = bootAlpha)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = JarvisColors.ElectricCyan,
+                                        modifier = Modifier.size(64.dp),
+                                    )
+                                    Text(
+                                        text = "J.A.R.V.I.S.",
+                                        color = JarvisColors.IceCyan,
+                                        fontSize = 26.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        letterSpacing = 8.sp,
+                                    )
+                                    Text(
+                                        text = "SYSTEM ONLINE",
+                                        color = JarvisColors.ElectricCyan.copy(alpha = 0.85f),
+                                        fontSize = 11.sp,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        letterSpacing = 6.sp,
                                     )
                                 }
                             }
-                        },
-                    ) { innerPadding ->
-                        NavHost(
-                            navController = navController,
-                            startDestination = JarvisRoutes.ASSISTANT,
-                            modifier = Modifier.padding(innerPadding),
-                        ) {
-                            composable(JarvisRoutes.ASSISTANT) {
-                                AssistantDashboardScreen(
-                                    routerMode = prefs.routerMode,
-                                    hudState = hudState,
-                                    activeModelLabel = "Local Rule Engine",
-                                    memoryCount = memories.size,
-                                    telemetry = telemetry,
-                                    latestActivity = activities.firstOrNull(),
-                                    onSelectMode = { mode ->
-                                        scope.launch { preferences.setRouterMode(mode) }
-                                    },
-                                    onActivateVoice = {
-                                        hudState = if (hudState == HudCoreState.LISTENING) {
-                                            HudCoreState.IDLE
-                                        } else {
-                                            HudCoreState.LISTENING
-                                        }
-                                    },
-                                    onSubmitCommand = { text ->
-                                        pendingCommand = text
-                                        hudState = HudCoreState.THINKING
-                                        navigateToTab(JarvisRoutes.CONVERSATIONS)
-                                    },
-                                    onOpenSection = { route ->
-                                        navigateToTab(route)
-                                    },
-                                )
-                            }
-                            composable(JarvisRoutes.CONVERSATIONS) {
-                                ConversationsScreen(
-                                    initialPrompt = pendingCommand,
-                                    onConsumeInitialPrompt = {
-                                        pendingCommand = null
-                                        hudState = HudCoreState.IDLE
-                                    },
-                                )
-                            }
-                            composable(JarvisRoutes.CAPABILITIES) {
-                                CapabilitiesScreen()
-                            }
-                            composable(JarvisRoutes.PUBLISH) {
-                                PublishScreen()
-                            }
-                            composable(JarvisRoutes.CALENDAR) {
-                                CalendarScreen()
-                            }
-                            composable(JarvisRoutes.MEMORY) {
-                                MemoryVaultScreen()
-                            }
+                        }
+
+                        pendingShare?.let { sharedText ->
+                            ShareAssistantDialog(
+                                sharedText = sharedText,
+                                onSummarize = {
+                                    pendingCommand = "Summarize this shared text briefly, in the same language it is written:\n\n$sharedText"
+                                    hudState = HudCoreState.THINKING
+                                    navigateToTab(JarvisRoutes.CONVERSATIONS)
+                                    pendingShare = null
+                                },
+                                onSaveToMemory = {
+                                    val firstLine = sharedText.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+                                    scope.launch {
+                                        memoryRepository.upsert(
+                                            MemoryItem(
+                                                id = "mem-${UUID.randomUUID().toString().take(8)}",
+                                                layer = MemoryLayer.LONG_TERM,
+                                                topic = (firstLine ?: "Shared from browser").take(28),
+                                                content = sharedText.take(900),
+                                                keywords = sharedText.split(Regex("\\s+"))
+                                                    .map { it.trim() }
+                                                    .filter { it.length > 3 }
+                                                    .take(5),
+                                                consentGranted = true,
+                                                createdAtEpochMs = System.currentTimeMillis(),
+                                                updatedAtEpochMs = System.currentTimeMillis(),
+                                            ),
+                                        )
+                                        Toast.makeText(context, context.getString(R.string.toast_share_memory_saved), Toast.LENGTH_SHORT).show()
+                                    }
+                                    pendingShare = null
+                                },
+                                onRemindInTwoHours = {
+                                    val title = sharedText.lineSequence()
+                                        .firstOrNull { it.isNotBlank() }?.trim()?.take(80)
+                                        ?: "Shared note"
+                                    scope.launch {
+                                        reminderRepository.addManualReminder(
+                                            title = title,
+                                            triggerAtEpochMs = System.currentTimeMillis() + 2 * 3_600_000L,
+                                        )
+                                        Toast.makeText(context, context.getString(R.string.toast_share_remind_set), Toast.LENGTH_SHORT).show()
+                                    }
+                                    pendingShare = null
+                                },
+                                onSavePublishDraft = {
+                                    val title = sharedText.lineSequence()
+                                        .firstOrNull { it.isNotBlank() }?.trim()?.take(60)
+                                        ?: "Shared content"
+                                    scope.launch {
+                                        publishRepository.createContent(
+                                            title = title,
+                                            description = sharedText.take(900),
+                                        )
+                                        Toast.makeText(context, context.getString(R.string.toast_share_draft_saved), Toast.LENGTH_SHORT).show()
+                                    }
+                                    pendingShare = null
+                                },
+                                onDismiss = { pendingShare = null },
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeIntent(intent)
+    }
+
+    private fun consumeIntent(intent: Intent?) {
+        if (intent == null) return
+        when {
+            intent.action == Intent.ACTION_SEND && intent.type == "text/plain" -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(8000)
+                if (!text.isNullOrBlank()) entryEvents.value = JarvisEntry.Share(text)
+            }
+            intent.getBooleanExtra(JarvisActions.EXTRA_AUTO_LISTEN, false) ->
+                entryEvents.value = JarvisEntry.AutoListen
+            intent.getBooleanExtra(JarvisActions.EXTRA_AUTO_BRIEF, false) ->
+                entryEvents.value = JarvisEntry.AutoBrief
         }
     }
 }

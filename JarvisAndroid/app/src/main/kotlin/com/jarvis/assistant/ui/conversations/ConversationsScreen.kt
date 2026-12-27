@@ -4,6 +4,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -72,13 +80,30 @@ import com.jarvis.assistant.ui.theme.JarvisColors
 fun ConversationsScreen(
     initialPrompt: String? = null,
     onConsumeInitialPrompt: () -> Unit = {},
+    autoListen: Boolean = false,
+    onAutoListenConsumed: () -> Unit = {},
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val activities by viewModel.latestActivity.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
+    val voiceRms by viewModel.voiceRms.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
+
+    val waveSamples = remember { FloatArray(56) { 0.04f } }
+    val waveTransition = rememberInfiniteTransition(label = "micWave")
+    val wavePhase by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2832f,
+        animationSpec = infiniteRepeatable(animationSpec = tween(1500, easing = LinearEasing)),
+        label = "wavePhase",
+    )
+    LaunchedEffect(voiceRms) {
+        val norm = ((voiceRms.coerceIn(-2f, 12f) + 2f) / 14f).coerceIn(0f, 1f)
+        for (i in 0 until waveSamples.size - 1) waveSamples[i] = waveSamples[i + 1]
+        waveSamples[waveSamples.size - 1] = 0.08f + 0.92f * norm
+    }
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -88,6 +113,21 @@ fun ConversationsScreen(
 
     // Push-to-talk: live partials stream into the field; the final transcript replaces it.
     // The user always reviews/edits before send — voice never auto-executes commands.
+    // Deep link from Quick Settings tile / home-screen widget: open already listening
+    LaunchedEffect(autoListen) {
+        if (autoListen) {
+            onAutoListenConsumed()
+            if (
+                context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                viewModel.startVoiceInput()
+            } else {
+                audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+
     LaunchedEffect(voiceState) {
         when (val voice = voiceState) {
             is VoiceInputState.Listening -> if (voice.partial.isNotBlank()) input = voice.partial
@@ -200,13 +240,38 @@ fun ConversationsScreen(
         )
 
         when (val voice = voiceState) {
-            is VoiceInputState.Listening -> Text(
-                text = stringResource(R.string.voice_listening),
-                color = JarvisColors.ElectricCyan,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            is VoiceInputState.Listening -> {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .padding(horizontal = 2.dp),
+                ) {
+                    val bars = waveSamples.size
+                    val slot = size.width / bars
+                    val barWidth = slot * 0.62f
+                    for (i in 0 until bars) {
+                        val sample = waveSamples[i]
+                        val undulate = 0.55f + 0.45f * kotlin.math.sin(i * 0.38f - wavePhase)
+                        val barHeight = (size.height * (0.14f + 0.86f * sample * undulate))
+                            .coerceIn(2f, size.height)
+                        val x = i * slot + (slot - barWidth) / 2f
+                        val top = (size.height - barHeight) / 2f
+                        drawRect(
+                            color = JarvisColors.ElectricCyan.copy(alpha = 0.35f + 0.65f * sample),
+                            topLeft = Offset(x, top),
+                            size = Size(barWidth, barHeight),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.voice_listening),
+                    color = JarvisColors.ElectricCyan,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
             is VoiceInputState.Error -> Text(
                 text = stringResource(voiceErrorRes(voice.kind)),
                 color = JarvisColors.DangerRose,

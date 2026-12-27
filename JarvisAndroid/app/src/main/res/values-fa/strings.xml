@@ -86,4 +86,26 @@
     <string name="voice_error_no_match">چیزی نشنیدم — لطفاً دوباره تلاش کنید</string>
     <string name="voice_error_network">تشخیص گفتار فعلاً به اینترنت نیاز دارد (یا پکیج آفلاین نصب نشده است)</string>
     <string name="voice_error_generic">تشخیص گفتار ناموفق بود — لطفاً دوباره تلاش کنید</string>
+    <string name="brief_title">خلاصهٔ صبحگاهی</string>
+    <string name="brief_hint">یادآوری‌ها + انتشارهای زمان‌بندی‌شده + مهم‌ترین خبر فناوری (آنلاین)</string>
+    <string name="brief_building">در حال آماده‌سازی…</string>
+    <string name="brief_speak">با صدا بخوان</string>
+    <string name="brief_close">بستن</string>
+    <string name="routine_title">روتین شبانه — ۲۳:۰۰</string>
+    <string name="routine_hint">هر شب ساعت ۲۳:۰۰ اطلاعیهٔ «بخوان» می‌دهد؛ هیچ صدایی خودبه‌خود پخش نمی‌شود.</string>
+    <string name="routine_listen">بخوان</string>
+    <string name="routine_notif_title">خلاصهٔ روزت آماده است</string>
+    <string name="routine_notif_text">یک لمس کن تا جارویس خلاصهٔ یادآوری‌ها و انتشارهای امروز را بخواند.</string>
+    <string name="routine_notif_channel">خلاصهٔ شبانه</string>
+    <string name="share_dialog_title">به اشتراک گذاشته شد با جارویس</string>
+    <string name="action_share_summarize">خلاصه و تحلیل کن</string>
+    <string name="action_share_save_memory">ذخیره در حافظه</string>
+    <string name="action_share_remind">یادآوری ۲ ساعت دیگر</string>
+    <string name="action_share_publish">ذخیرهٔ پیش‌نویس انتشار</string>
+    <string name="toast_share_memory_saved">در حافظهٔ محلی ذخیره شد</string>
+    <string name="toast_share_remind_set">یادآور برای ۲ ساعت دیگر ثبت شد</string>
+    <string name="toast_share_draft_saved">پیش‌نویس انتشار ذخیره شد</string>
+    <string name="tile_voice_label">صدای جارویس</string>
+    <string name="widget_label">میکروفون جارویس</string>
+    <string name="widget_description">برای صحبت با جارویس لمس کنید</string>
 </resources>

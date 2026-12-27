@@ -86,4 +86,26 @@
     <string name="voice_error_no_match">Didn’t catch that — please try again</string>
     <string name="voice_error_network">Speech recognition needs network right now (or the offline pack isn’t installed)</string>
     <string name="voice_error_generic">Voice recognition failed — please try again</string>
+    <string name="brief_title">MORNING BRIEF</string>
+    <string name="brief_hint">Reminders · scheduled publishes · one grounded tech headline (online)</string>
+    <string name="brief_building">GATHERING…</string>
+    <string name="brief_speak">Read aloud</string>
+    <string name="brief_close">Dismiss</string>
+    <string name="routine_title">Nightly routine — 23:00</string>
+    <string name="routine_hint">Posts a «Read it» notification at 23:00. Nothing speaks or leaves the device by itself.</string>
+    <string name="routine_listen">Read it</string>
+    <string name="routine_notif_title">Your day, summarized</string>
+    <string name="routine_notif_text">One tap and Jarvis reads today's reminders and publishes aloud.</string>
+    <string name="routine_notif_channel">Nightly brief</string>
+    <string name="share_dialog_title">Shared to Jarvis</string>
+    <string name="action_share_summarize">Summarize / analyze</string>
+    <string name="action_share_save_memory">Save to memory</string>
+    <string name="action_share_remind">Remind in 2 hours</string>
+    <string name="action_share_publish">Save publish draft</string>
+    <string name="toast_share_memory_saved">Saved to local memory</string>
+    <string name="toast_share_remind_set">Reminder set for 2 hours from now</string>
+    <string name="toast_share_draft_saved">Publish draft saved</string>
+    <string name="tile_voice_label">Jarvis Voice</string>
+    <string name="widget_label">Jarvis Mic</string>
+    <string name="widget_description">Tap to talk to Jarvis</string>
 </resources>

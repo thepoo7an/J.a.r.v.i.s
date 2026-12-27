@@ -95,6 +95,9 @@ class ConversationsViewModel @Inject constructor(
     /** Push-to-talk speech state streamed from the device speech service. */
     val voiceState: StateFlow<VoiceInputState> = voiceInput.state
 
+    /** Live microphone level in dB while push-to-talk is listening (0 otherwise). */
+    val voiceRms: StateFlow<Float> = voiceInput.rmsDb
+
     private val sessionId = "main-session"
     private val _uiState = MutableStateFlow(ConversationsUiState())
     val uiState: StateFlow<ConversationsUiState> = _uiState.asStateFlow()

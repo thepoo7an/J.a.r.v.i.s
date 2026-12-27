@@ -56,6 +56,10 @@ class VoiceInputController @Inject constructor(
     private val _state = MutableStateFlow<VoiceInputState>(VoiceInputState.Idle)
     val state: StateFlow<VoiceInputState> = _state.asStateFlow()
 
+    /** Live mic level in dB (~0 quiet … ~12 loud), updated by onRmsChanged while listening. */
+    private val _rmsDb = MutableStateFlow(0f)
+    val rmsDb: StateFlow<Float> = _rmsDb.asStateFlow()
+
     private var recognizer: SpeechRecognizer? = null
     private var eventId: Long = 0L
 
@@ -70,7 +74,9 @@ class VoiceInputController @Inject constructor(
         instance.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onRmsChanged(rmsdB: Float) {
+                _rmsDb.value = rmsdB
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {
                 // Keep the listening caption; onResults/onError will follow.
@@ -91,6 +97,7 @@ class VoiceInputController @Inject constructor(
                     else -> VoiceError.UNKNOWN
                 }
                 destroyRecognizer()
+                _rmsDb.value = 0f
                 _state.value = VoiceInputState.Error(++eventId, kind)
             }
 
@@ -101,6 +108,7 @@ class VoiceInputController @Inject constructor(
                     .orEmpty()
                     .trim()
                 destroyRecognizer()
+                _rmsDb.value = 0f
                 _state.value = if (text.isEmpty()) {
                     VoiceInputState.Error(++eventId, VoiceError.NO_MATCH)
                 } else {
@@ -121,6 +129,7 @@ class VoiceInputController @Inject constructor(
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         recognizer = instance
+        _rmsDb.value = 0f
         _state.value = VoiceInputState.Listening("")
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -155,6 +164,7 @@ class VoiceInputController @Inject constructor(
 
     fun release() {
         destroyRecognizer()
+        _rmsDb.value = 0f
         _state.value = VoiceInputState.Idle
     }
 
