@@ -50,7 +50,16 @@ jobs:
 
       - name: Assemble debug APK
         working-directory: JarvisAndroid
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          gradle :app:assembleDebug --no-daemon --stacktrace > "$RUNNER_TEMP/build.log" 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E "(^e: |error:|What went wrong|Caused by)" "$RUNNER_TEMP/build.log" | head -12 | while IFS= read -r line; do
+              line="${line//$'\r'/}"
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit $code
 
       - name: Compute APK name
         id: apk
