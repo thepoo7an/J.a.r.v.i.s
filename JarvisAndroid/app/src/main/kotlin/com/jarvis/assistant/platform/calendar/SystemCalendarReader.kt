@@ -36,7 +36,7 @@ object SystemCalendarReader {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
-            CalendarContract.Events.EVENT_ALL_DAY,
+            CalendarContract.Events.ALL_DAY,
         )
         val events = mutableListOf<SystemCalendarEvent>()
         val uri = CalendarContract.Instances.CONTENT_URI
@@ -54,7 +54,7 @@ object SystemCalendarReader {
             val beginCol = cursor.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
             val endCol = cursor.getColumnIndexOrThrow(CalendarContract.Instances.END)
             val calCol = cursor.getColumnIndexOrThrow(CalendarContract.Instances.CALENDAR_DISPLAY_NAME)
-            val allDayCol = cursor.getColumnIndexOrThrow(CalendarContract.Events.EVENT_ALL_DAY)
+            val allDayCol = cursor.getColumnIndexOrThrow(CalendarContract.Events.ALL_DAY)
             while (cursor.moveToNext()) {
                 if (cursor.getInt(allDayCol) != 0) continue
                 val begin = cursor.getLong(beginCol)
