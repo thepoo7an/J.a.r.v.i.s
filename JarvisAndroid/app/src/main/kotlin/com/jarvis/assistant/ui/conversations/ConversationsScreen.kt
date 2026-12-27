@@ -96,7 +96,7 @@ fun ConversationsScreen(
     val wavePhase by waveTransition.animateFloat(
         initialValue = 0f,
         targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(animationSpec = tween(1500, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(animation = tween(1500, easing = LinearEasing)),
         label = "wavePhase",
     )
     LaunchedEffect(voiceRms) {
