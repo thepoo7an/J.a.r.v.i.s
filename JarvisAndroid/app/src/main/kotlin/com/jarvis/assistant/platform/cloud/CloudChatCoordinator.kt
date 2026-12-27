@@ -4,9 +4,11 @@ import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.domain.CloudPromptComposer
 import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.ConversationTurn
+import com.jarvis.assistant.core.model.GroundingStatus
 import com.jarvis.assistant.core.model.ModelRequest
 import com.jarvis.assistant.core.model.PrivacyPolicy
 import com.jarvis.assistant.core.model.ProviderRuntimeHealth
+import com.jarvis.assistant.core.model.ResearchSource
 import com.jarvis.assistant.core.security.CloudProviderSlot
 import com.jarvis.assistant.core.security.ProviderKeyStore
 import kotlinx.coroutines.flow.first
@@ -20,6 +22,9 @@ data class CloudCompletion(
     val latencyMs: Long,
     val fallbackUsed: Boolean,
     val attemptsSummary: String,
+    /** Web sources when the provider actually grounded the answer. Empty = ungrounded, say so. */
+    val sources: List<ResearchSource> = emptyList(),
+    val groundingStatus: GroundingStatus? = null,
 )
 
 /**
@@ -32,6 +37,8 @@ data class CloudCompletion(
  *
  * Fallback chain: user-selected primary provider first, then the other configured provider,
  * otherwise null → caller falls back to the on-device rule engine with an honest note.
+ * For grounded research the chain prefers Gemini (google_search tool); OpenAI-compatible
+ * endpoints answer ungrounded and are labelled UNGROUNDED_EXPLANATION, never sourced.
  */
 @Singleton
 class CloudChatCoordinator @Inject constructor(
@@ -96,8 +103,9 @@ class CloudChatCoordinator @Inject constructor(
             ),
             "cloud_research" to ProviderRuntimeHealth(
                 providerId = "cloud_research",
-                available = false,
-                lastError = "Grounded research transport not implemented",
+                available = geminiKey && healthyNow(SLOT_GEMINI, now),
+                lastError = if (geminiKey && healthyNow(SLOT_GEMINI, now)) null
+                else "Grounded research needs a Gemini API key (google_search tool)",
             ),
             "cloud_llm" to ProviderRuntimeHealth(
                 providerId = "cloud_llm",
@@ -119,14 +127,18 @@ class CloudChatCoordinator @Inject constructor(
         includeMemory: Boolean,
         planSummary: String?,
         maxTokens: Int = 512,
+        requiresResearch: Boolean = false,
     ): CloudCompletion? {
         val prefs = preferences.preferencesFlow.first()
-        val chain: List<Pair<CloudProviderSlot, CloudTextProvider>> =
-            if (prefs.cloudProvider == SLOT_OPENAI) {
+        // Grounded research prefers the Gemini google_search tool — it is the only
+        // provider here with live web retrieval. OpenAI-compatible endpoints answer
+        // ungrounded and are labelled as such, never passed off as sourced.
+        val chain: List<Pair<CloudProviderSlot, CloudTextProvider>> = when {
+            requiresResearch -> listOf(CloudProviderSlot.GEMINI to gemini, CloudProviderSlot.OPENAI_COMPAT to openAi)
+            prefs.cloudProvider == SLOT_OPENAI ->
                 listOf(CloudProviderSlot.OPENAI_COMPAT to openAi, CloudProviderSlot.GEMINI to gemini)
-            } else {
-                listOf(CloudProviderSlot.GEMINI to gemini, CloudProviderSlot.OPENAI_COMPAT to openAi)
-            }
+            else -> listOf(CloudProviderSlot.GEMINI to gemini, CloudProviderSlot.OPENAI_COMPAT to openAi)
+        }
 
         val sanitizedSnippets = CloudPromptComposer.snippetsFromMemory(memorySnippets)
         val systemPrompt = CloudPromptComposer.buildSystemPrompt(
@@ -134,6 +146,7 @@ class CloudChatCoordinator @Inject constructor(
             memorySnippets = sanitizedSnippets,
             includeMemory = includeMemory,
             planSummary = planSummary,
+            requiresResearch = requiresResearch,
         )
 
         val attempts = mutableListOf<String>()
@@ -156,6 +169,7 @@ class CloudChatCoordinator @Inject constructor(
                         maxTokens = maxTokens,
                         privacyPolicy = PrivacyPolicy.CLOUD_WITH_CONSENT,
                         languageHint = if (languageHint == AppLocale.PERSIAN) "fa" else "en",
+                        requiresResearch = requiresResearch,
                     ),
                 )
                 markOk(slotName)
@@ -166,6 +180,8 @@ class CloudChatCoordinator @Inject constructor(
                     latencyMs = System.currentTimeMillis() - started,
                     fallbackUsed = attempts.any { it.contains("×") },
                     attemptsSummary = attempts.joinToString(" → "),
+                    sources = response.sources,
+                    groundingStatus = response.groundingStatus,
                 )
             } catch (error: CloudException) {
                 attempts += "${provider.providerId}×(${error.kind})"

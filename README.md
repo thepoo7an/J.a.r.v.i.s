@@ -32,11 +32,12 @@
 7. **مسیر ابری BYOM واقعی (`CloudProviders` + `CloudChatCoordinator`):**
    - کلاینت واقعی HTTP برای **Gemini** (Generative Language REST API) و هر endpoint **سازگار با OpenAI** (OpenAI / Groq / OpenRouter / NVIDIA NIM / Mistral) با `java.net.HttpURLConnection`.
    - کلید API فقط در **Android Keystore (AES-256-GCM)** نگهداری می‌شود؛ در DataStore فقط ciphertext ذخیره می‌شود (هرگز متن‌ساده، هرگز در Room، هرگز در log).
-   - روتر `ProviderFailoverRouter` با `healthById` صادقانه سیم‌کشی شده: `local_llm`، سرور LAN و مسیر research grounding همچنان «نصب‌نشده» گزارش می‌شوند؛ فقط مسیر cloud با کلید معتبر انتخاب می‌شود، ترجیح با ارائه‌دهنده‌ی انتخابی کاربر؛ در شکست (401/429/…) به‌صورت خودکار به ارائه‌دهنده‌ی دوم و در نهایت به قواعد محلی fallback می‌شود.
+   - روتر `ProviderFailoverRouter` با `healthById` صادقانه سیم‌کشی شده: `local_llm` و سرور LAN همچنان «نصب‌نشده» گزارش می‌شوند؛ فقط مسیر cloud با کلید معتبر انتخاب می‌شود، ترجیح با ارائه‌دهنده‌ی انتخابی کاربر؛ در شکست (401/429/…) به‌صورت خودکار به ارائه‌دهنده‌ی دوم و در نهایت به قواعد محلی fallback می‌شود.
    - تشخیص اینترنت واقعی با `ConnectivityManager` و `NET_CAPABILITY_VALIDATED` (دیگر `internetConnected = false` سخت‌کد نیست).
    - **LLM هرگز ابزار اجرا نمی‌کند** — فقط متن پاسخ دستیار را می‌سازد؛ اجرا و تأیید L3/L4 کاملاً در گیت محلی باقی می‌ماند. حافظه‌ی فرستاده‌شده به ابر فقط snippetهای consented و حداکثر ۳ مورد + ۲۰۰ کاراکتر با redact خودکار الگوهای کلید API است.
    - در حالت `OFFLINE` هیچ مسیری به ابر نمی‌رود — حتی با کلید معتبر. رضایت حساس (`cloudConsentForSensitive`) در همین دیالوگ با سوییچ صریح و برچسب EN/FA کنترل می‌شود؛ پیش‌فرض خاموش است و متن حساس بدون آن هرگز به ابر نمی‌رود.
-   - مدل‌های `local_llm`/`lan_openai_compat`/`cloud_research` هنوز نصب/پیاده‌سازی نشده‌اند (عمداً «unavailable» گزارش می‌شوند). تست اتصال و تست حافظه روی دستگاه فیزیکی انجام نشده است.
+   - **تحقیق با grounding واقعی (`cloud_research`):** وقتی پرسش تحقیقاتی باشد («پیدا کن…»، «آخرین…»، «search …»، «latest …»)، پاسخ با ابزار `google_search` جمینی (`generateContent`) و **با منبع واقعی** (`groundingMetadata.groundingChunks` → حداکثر ۶ لینک dedupe‌شده با http/https) برگردانده و در حباب با عنوان `SOURCES //` نمایش داده می‌شود. مسیر ترجیحی research همیشه جمینی است (تنها ارائه‌دهندهٔ دارای retrieval زنده). اگر فقط endpoint سازگار با OpenAI تنظیم شده باشد، پاسخ داده می‌شود ولی صریحاً **UNGROUNDED** برچسب می‌خورد (توضیح بدون منبعِ مدل) و یادداشت ایستای EN/FA زیر پاسخ می‌نشیند — هرگز منبع جعلی نمایش داده نمی‌شود. اگر هیچ کلیدی نباشد، research هرگز جواب ساختگی نمی‌دهد: fallback به قواعد محلی + یادداشت «مسیر ابری در دسترس نبود».
+   - مدل‌های `local_llm`/`lan_openai_compat` هنوز نصب/پیاده‌سازی نشده‌اند (عمداً «unavailable» گزارش می‌شوند). `cloud_research` فقط با کلید جمینی معتبر «available» گزارش می‌شود. تست اتصال و تست research روی دستگاه فیزیکی انجام نشده است.
 
 ## ساختار مخزن
 

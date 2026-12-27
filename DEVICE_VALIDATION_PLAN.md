@@ -80,6 +80,7 @@ Run each candidate (`LiteRT-LM`, `llama.cpp`, `MLC LLM`) independently across CP
 | `SEC-03` | `AccessibilityService` disabled by default | Fresh install never prompts silently; disabling blocks L2/L3 UI tools and logs `BLOCKED_PERMISSION`. | Pending |
 | `SEC-04` | L3 / L4 confirmation gate | Publish action (`L3`) and delete/security action (`L4`) cannot execute without explicit user tap. | Pending |
 | `SEC-05` | Logcat / Crash report hygiene | Zero API keys, raw transcripts, or private memory content written to `logcat` in release builds. | Pending |
+| `RES-01` | Grounded Research (`cloud_research`) | Research query («پیدا کن … جدیدترین …») with Gemini key saved: response shows a `SOURCES //` block whose URLs actually resolve; with only an OpenAI-compatible key: reply carries the explicit UNGROUNDED note and no sources; with no key: falls back to local rules with the «cloud unavailable» note; in OFFLINE mode: never reaches network. | Real clickable URLs vs label honesty, correct fallback chain, offline isolation. | Pending |
 
 ---
 

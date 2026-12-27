@@ -326,6 +326,25 @@ private fun ConversationHudCard(
                 )
             }
 
+            if (bubble.sources.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "SOURCES //",
+                        color = JarvisColors.IceCyan,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    bubble.sources.forEachIndexed { index, source ->
+                        Text(
+                            text = "${index + 1}. ${source.title?.take(64) ?: "link"} — ${source.url.take(110)}",
+                            color = JarvisColors.TextSecondary,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
+                }
+            }
+
             bubble.taskPlan?.let { plan ->
                 TaskPlanPipelineCard(
                     plan = plan,

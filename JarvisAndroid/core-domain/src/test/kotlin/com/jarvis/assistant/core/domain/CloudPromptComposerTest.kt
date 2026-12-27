@@ -70,6 +70,26 @@ class CloudPromptComposerTest {
     }
 
     @Test
+    fun `buildSystemPrompt research lens demands grounded honesty`() {
+        val prompt = CloudPromptComposer.buildSystemPrompt(
+            languageHint = AppLocale.ENGLISH,
+            memorySnippets = emptyList(),
+            includeMemory = false,
+            planSummary = null,
+            requiresResearch = true,
+        )
+        assertTrue(prompt.contains("live web search"))
+        assertTrue(prompt.contains("ungrounded"))
+        val plain = CloudPromptComposer.buildSystemPrompt(
+            languageHint = AppLocale.ENGLISH,
+            memorySnippets = emptyList(),
+            includeMemory = false,
+            planSummary = null,
+        )
+        assertFalse(plain.contains("live web search"))
+    }
+
+    @Test
     fun `buildSystemPrompt always respects the hard cap and mentions no tools rule`() {
         val prompt = CloudPromptComposer.buildSystemPrompt(
             languageHint = AppLocale.ENGLISH,

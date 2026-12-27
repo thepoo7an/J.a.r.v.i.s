@@ -144,4 +144,6 @@ data class ConversationBubble(
     val latencyMs: Long? = null,
     val taskPlan: TaskPlan? = null,
     val retrievedMemoryTopics: List<String> = emptyList(),
+    /** Web sources backing this reply, when the provider used live grounding. Empty otherwise. */
+    val sources: List<ResearchSource> = emptyList(),
 )

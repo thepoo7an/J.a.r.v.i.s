@@ -3,10 +3,12 @@ package com.jarvis.assistant.platform.cloud
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.model.ConversationTurn
 import com.jarvis.assistant.core.model.LanguageModelProvider
+import com.jarvis.assistant.core.model.GroundingStatus
 import com.jarvis.assistant.core.model.ModelCapabilities
 import com.jarvis.assistant.core.model.ModelRequest
 import com.jarvis.assistant.core.model.ModelResponse
 import com.jarvis.assistant.core.model.ModelToken
+import com.jarvis.assistant.core.model.ResearchSource
 import com.jarvis.assistant.core.security.CloudProviderSlot
 import com.jarvis.assistant.core.security.ProviderKeyStore
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,31 @@ class CloudException(val kind: CloudFailureKind, message: String) : Exception(me
 /** A BYOM text provider with a human-readable label for the UI. */
 interface CloudTextProvider : LanguageModelProvider {
     val displayName: String
+
+    /** True when the provider can attach live web grounding (and real sources) to answers. */
+    val supportsResearch: Boolean
+}
+
+/**
+ * Extracts web sources from a Gemini `candidates[i].groundingMetadata` object.
+ * Dedupes by URL, keeps only http(s) links, caps at 6 sources.
+ * Returns an empty list when there is no metadata — caller then reports UNGROUNDED, honestly.
+ */
+internal fun parseGeminiGroundingSources(candidate: JSONObject?): List<ResearchSource> {
+    val chunks = candidate?.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
+        ?: return emptyList()
+    val seen = LinkedHashSet<String>()
+    val sources = mutableListOf<ResearchSource>()
+    for (index in 0 until chunks.length()) {
+        val web = chunks.optJSONObject(index)?.optJSONObject("web") ?: continue
+        val uri = web.optString("uri").trim()
+        if (!uri.startsWith("http://") && !uri.startsWith("https://")) continue
+        if (!seen.add(uri)) continue
+        val title = web.optString("title").trim().take(120).ifBlank { null }
+        sources += ResearchSource(url = uri, title = title)
+        if (sources.size >= 6) break
+    }
+    return sources
 }
 
 private object CloudHttp {
@@ -114,6 +141,7 @@ class GeminiCloudProvider @Inject constructor(
     override val providerId: String = "gemini"
     override val isLocal: Boolean = false
     override val displayName: String = "Gemini (Google)"
+    override val supportsResearch: Boolean = true
 
     override suspend fun isAvailable(): Boolean = keyStore.hasKey(CloudProviderSlot.GEMINI)
 
@@ -144,6 +172,11 @@ class GeminiCloudProvider @Inject constructor(
                 )
             }
             put("contents", request.toJsonArrayOfTurns { role -> if (role == "assistant") "model" else "user" })
+            if (request.requiresResearch) {
+                // Live Google Search grounding — the answer is backed by retrieved pages,
+                // and groundingMetadata in the response carries the actual source URLs.
+                put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
+            }
             put(
                 "generationConfig",
                 JSONObject().apply {
@@ -180,6 +213,19 @@ class GeminiCloudProvider @Inject constructor(
             throw CloudException(CloudFailureKind.EMPTY_COMPLETION, "Gemini returned empty text")
         }
         val finishReason = candidates.optJSONObject(0)?.optString("finishReason").orEmpty()
+        if (request.requiresResearch) {
+            val sources = parseGeminiGroundingSources(candidates.optJSONObject(0))
+            return@withContext ModelResponse(
+                text = text,
+                finishReason = finishReason.ifBlank { "stop" },
+                sources = sources,
+                groundingStatus = if (sources.isNotEmpty()) {
+                    GroundingStatus.GROUNDED
+                } else {
+                    GroundingStatus.UNGROUNDED_EXPLANATION
+                },
+            )
+        }
         ModelResponse(text = text, finishReason = finishReason.ifBlank { "stop" })
     }
 
@@ -201,6 +247,7 @@ class OpenAiCompatCloudProvider @Inject constructor(
     override val providerId: String = "openai_compat"
     override val isLocal: Boolean = false
     override val displayName: String = "OpenAI-compatible"
+    override val supportsResearch: Boolean = false
 
     override suspend fun isAvailable(): Boolean = keyStore.hasKey(CloudProviderSlot.OPENAI_COMPAT)
 
@@ -252,7 +299,13 @@ class OpenAiCompatCloudProvider @Inject constructor(
             throw CloudException(CloudFailureKind.EMPTY_COMPLETION, "Provider returned empty text")
         }
         val finishReason = choices.optJSONObject(0)?.optString("finish_reason").orEmpty()
-        ModelResponse(text = text, finishReason = finishReason.ifBlank { "stop" })
+        ModelResponse(
+            text = text,
+            finishReason = finishReason.ifBlank { "stop" },
+            // This endpoint family has no standard live-web grounding contract:
+            // never imply sources that were not actually retrieved.
+            groundingStatus = if (request.requiresResearch) GroundingStatus.UNGROUNDED_EXPLANATION else null,
+        )
     }
 
     companion object {

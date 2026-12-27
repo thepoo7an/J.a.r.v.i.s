@@ -15,6 +15,7 @@ import com.jarvis.assistant.core.domain.TaskPlanner
 import com.jarvis.assistant.core.model.AgentActivityPhase
 import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.ConversationBubble
+import com.jarvis.assistant.core.model.GroundingStatus
 import com.jarvis.assistant.core.model.MemoryLayer
 import com.jarvis.assistant.core.model.MemoryRepository
 import com.jarvis.assistant.core.model.PlatformType
@@ -175,6 +176,8 @@ class ConversationsViewModel @Inject constructor(
             )
 
             val isSensitive = text.contains("رمز") || text.contains("password", ignoreCase = true)
+            val requiresResearch = text.contains("پیدا کن") || text.contains("آخرین") ||
+                text.contains("search", ignoreCase = true) || text.contains("latest", ignoreCase = true)
             val networkOnline = networkProbe.isOnline()
             val routerHealth = cloudCoordinator.healthForRouter()
 
@@ -183,8 +186,7 @@ class ConversationsViewModel @Inject constructor(
                 mode = prefs.routerMode,
                 internetConnected = networkOnline,
                 isSensitive = isSensitive,
-                requiresResearch = text.contains("پیدا کن") || text.contains("آخرین") ||
-                    text.contains("search", ignoreCase = true) || text.contains("latest", ignoreCase = true),
+                requiresResearch = requiresResearch,
                 cloudConsentForSensitive = prefs.cloudConsentForSensitive,
                 telemetry = telemetry,
                 healthById = routerHealth,
@@ -242,6 +244,7 @@ class ConversationsViewModel @Inject constructor(
                     memorySnippets = snippets,
                     includeMemory = includeMemory,
                     planSummary = planSummary,
+                    requiresResearch = requiresResearch,
                 )
             }
 
@@ -259,16 +262,27 @@ class ConversationsViewModel @Inject constructor(
                     "Executed ${plan.steps.size}-step pipeline via ${routeResult.decision.providerLabel}."
                 }
             }
-            val replyText = cloudCompletion?.text
-                ?: if (isCloudRoute) {
-                    localReply + if (lang == AppLocale.PERSIAN) {
-                        "\n\n(مسیر ابری در دسترس نبود؛ با قواعد محلی پاسخ داده شد.)"
-                    } else {
-                        "\n\n(Cloud path unavailable; answered by local rules.)"
-                    }
+            val groundingNote: String? = if (requiresResearch && cloudCompletion != null &&
+                cloudCompletion.groundingStatus != null &&
+                cloudCompletion.groundingStatus != GroundingStatus.GROUNDED
+            ) {
+                if (lang == AppLocale.PERSIAN) {
+                    "(بدون دسترسی زنده به وب — این توضیحِ بدون منبعِ مدل است، نه فکت جاری.)"
                 } else {
-                    localReply
+                    "(No live web access — this is the model's ungrounded explanation, not verified current fact.)"
                 }
+            } else {
+                null
+            }
+            val replyText = ((cloudCompletion?.text ?: if (isCloudRoute) {
+                localReply + if (lang == AppLocale.PERSIAN) {
+                    "\n\n(مسیر ابری در دسترس نبود؛ با قواعد محلی پاسخ داده شد.)"
+                } else {
+                    "\n\n(Cloud path unavailable; answered by local rules.)"
+                }
+            } else {
+                localReply
+            }) + (groundingNote?.let { "\n\n$it" } ?: ""))
             val routeLabel = cloudCompletion?.providerLabel ?: routeResult.decision.providerLabel
             val attemptSummary = cloudCompletion?.attemptsSummary
                 ?: routeResult.attempts.joinToString(" → ") {
@@ -285,6 +299,7 @@ class ConversationsViewModel @Inject constructor(
                 latencyMs = elapsedMs,
                 taskPlan = plan,
                 retrievedMemoryTopics = memories.map { it.topic },
+                sources = cloudCompletion?.sources ?: emptyList(),
             )
             conversationDao.insertMessage(
                 MessageEntity(

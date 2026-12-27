@@ -36,6 +36,7 @@ object CloudPromptComposer {
         memorySnippets: List<String>,
         includeMemory: Boolean,
         planSummary: String?,
+        requiresResearch: Boolean = false,
     ): String {
         val lang = if (languageHint == AppLocale.PERSIAN) "fa" else "en"
         val memoryBlock = if (includeMemory && memorySnippets.isNotEmpty()) {
@@ -47,6 +48,11 @@ object CloudPromptComposer {
         val planBlock = planSummary?.takeIf { it.isNotBlank() }?.let {
             "\n- Current multi-step pipeline (proposed by the LOCAL planner — you do not run tools):\n  ${it.take(400)}"
         } ?: ""
+        val researchBlock = if (requiresResearch) {
+            "\n- The user is asking for up-to-date facts. If you have live web search, use it and rely on what it returns. If you do NOT have live search, say plainly that the answer is an ungrounded explanation, not verified current fact."
+        } else {
+            ""
+        }
 
         val raw = buildString {
             append("You are Jarvis, a concise bilingual Persian (fa) and English (en) personal assistant on Android.\n")
@@ -58,6 +64,7 @@ object CloudPromptComposer {
             append("- If unsure or the answer needs live data you do not have, say so honestly.")
             append(memoryBlock)
             append(planBlock)
+            append(researchBlock)
         }
         return raw.take(MAX_SYSTEM_PROMPT_CHARS)
     }

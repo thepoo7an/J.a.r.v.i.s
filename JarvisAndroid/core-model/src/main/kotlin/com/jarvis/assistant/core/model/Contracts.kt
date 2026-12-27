@@ -19,6 +19,8 @@ data class ModelRequest(
     val maxTokens: Int = 512,
     val privacyPolicy: PrivacyPolicy = PrivacyPolicy.LOCAL_ONLY,
     val languageHint: String = "auto",
+    /** When true the provider should use live web grounding if it has one; otherwise answer ungrounded and say so. */
+    val requiresResearch: Boolean = false,
 )
 
 data class ConversationTurn(
