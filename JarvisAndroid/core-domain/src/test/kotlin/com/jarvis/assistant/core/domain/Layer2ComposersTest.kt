@@ -46,8 +46,8 @@ class JalaliCalendarTest {
     @Test
     fun `2026-12-25 tehran is friday 4 dey 1405`() {
         val epoch = tehranEpoch(2026, 12, 25)
-        assertEquals("جمعه ۵ دی ۱۴۰۵", JalaliCalendar.formatJalaliDateLine(epoch, TimeZone.getTimeZone("Asia/Tehran")))
-        assertEquals("۵ دی ۱۴۰۵", JalaliCalendar.formatJalaliShort(epoch, TimeZone.getTimeZone("Asia/Tehran")))
+        assertEquals("جمعه ۴ دی ۱۴۰۵", JalaliCalendar.formatJalaliDateLine(epoch, TimeZone.getTimeZone("Asia/Tehran")))
+        assertEquals("۴ دی ۱۴۰۵", JalaliCalendar.formatJalaliShort(epoch, TimeZone.getTimeZone("Asia/Tehran")))
     }
 
     @Test
