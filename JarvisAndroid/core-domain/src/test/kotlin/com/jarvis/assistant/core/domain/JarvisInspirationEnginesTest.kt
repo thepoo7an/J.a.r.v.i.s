@@ -184,4 +184,19 @@ class JarvisInspirationEnginesTest {
         assertFalse(hotResult.selected.id == "local_llm")
         assertTrue(hotResult.decision.fallbackUsed)
     }
+
+    @Test
+    fun taskPlanner_extractsOffsetMinutesAndPlatformFromFaEnPrompts() {
+        assertEquals(30, TaskPlanner.extractOffsetMinutes("یادآور ۳۰ دقیقه دیگه", 120))
+        assertEquals(180, TaskPlanner.extractOffsetMinutes("Remind me in 3 hours", 120))
+        assertEquals(24 * 60, TaskPlanner.extractOffsetMinutes("فردا منتشر کن", 120))
+        assertEquals(2 * 24 * 60, TaskPlanner.extractOffsetMinutes("پس‌فردا زمان‌بندی کن", 120))
+        assertEquals(120, TaskPlanner.extractOffsetMinutes("یادآور بذار", 120))
+
+        assertEquals(com.jarvis.assistant.core.model.PlatformType.TIKTOK, TaskPlanner.extractPlatform("منتشر در تیک‌تاک"))
+        assertEquals(com.jarvis.assistant.core.model.PlatformType.YOUTUBE_SHORTS, TaskPlanner.extractPlatform("Schedule YouTube shorts"))
+        assertEquals(com.jarvis.assistant.core.model.PlatformType.LINKEDIN, TaskPlanner.extractPlatform("Post on LinkedIn"))
+        assertEquals(com.jarvis.assistant.core.model.PlatformType.X_TWITTER, TaskPlanner.extractPlatform("پست توی X"))
+        assertEquals(com.jarvis.assistant.core.model.PlatformType.INSTAGRAM, TaskPlanner.extractPlatform("زمان‌بندی ریلز"))
+    }
 }

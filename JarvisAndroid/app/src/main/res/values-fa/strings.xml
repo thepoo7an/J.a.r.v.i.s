@@ -66,4 +66,20 @@
     <string name="consent_section_title">مجوزهای موقت دسترسی‌های حساس</string>
     <string name="live_activity_title">فعالیت زنده ایجنت</string>
     <string name="audit_log_title">لاگ دائمی بررسی امنیتی</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="settings_title">تنظیمات و مجوزها</string>
+    <string name="settings_subtitle">زبان · حریم خصوصی · مجوزهای سیستم‌عامل</string>
+    <string name="settings_language">زبان برنامه</string>
+    <string name="settings_mode">حالت مسیریابی هوش مصنوعی</string>
+    <string name="settings_memory_capture">ثبت حافظه جدید</string>
+    <string name="settings_memory_capture_desc">اجازه پیشنهاد ذخیره حافظه‌های جدید در دستگاه.</string>
+    <string name="settings_l2_auto">تأیید خودکار اقدامات L2</string>
+    <string name="settings_l2_auto_desc">اقدامات L3 و L4 همیشه نیازمند تأیید صریح هستند.</string>
+    <string name="settings_cloud_consent">رضایت ابری برای داده‌های حساس</string>
+    <string name="settings_cloud_consent_desc">پیش‌فرض خاموش. داده‌های حساس فقط محلی می‌مانند.</string>
+    <string name="settings_os_permissions">مجوزهای سیستم‌عامل اندروید</string>
+    <string name="settings_grant">درخواست</string>
+    <string name="settings_granted">فعال</string>
+    <string name="settings_open_settings">تنظیمات سیستم</string>
+    <string name="action_back">بازگشت</string>
 </resources>

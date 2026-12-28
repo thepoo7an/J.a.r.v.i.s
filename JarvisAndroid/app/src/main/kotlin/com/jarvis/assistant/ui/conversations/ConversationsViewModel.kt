@@ -16,9 +16,9 @@ import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.ConversationBubble
 import com.jarvis.assistant.core.model.MemoryLayer
 import com.jarvis.assistant.core.model.MemoryRepository
-import com.jarvis.assistant.core.model.PlatformType
 import com.jarvis.assistant.core.model.ProposedAction
 import com.jarvis.assistant.core.model.RiskLevel
+import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.core.model.TaskStep
 import com.jarvis.assistant.core.model.TaskStepStatus
 import com.jarvis.assistant.data.ActionLogRepository
@@ -26,6 +26,7 @@ import com.jarvis.assistant.data.AgentActivityTracker
 import com.jarvis.assistant.data.ConsentLeaseManager
 import com.jarvis.assistant.data.PublishRepository
 import com.jarvis.assistant.data.ReminderRepository
+import com.jarvis.assistant.platform.device.OsPermissionChecker
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.platform.voice.AndroidTtsProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,6 +58,7 @@ class ConversationsViewModel @Inject constructor(
     private val actionLogRepository: ActionLogRepository,
     private val activityTracker: AgentActivityTracker,
     private val consentLeaseManager: ConsentLeaseManager,
+    private val osPermissionChecker: OsPermissionChecker,
     private val telemetryMonitor: DeviceTelemetryMonitor,
     private val ttsProvider: AndroidTtsProvider,
 ) : ViewModel() {
@@ -142,9 +144,10 @@ class ConversationsViewModel @Inject constructor(
             )
 
             // Efficiency-aware provider failover routing (strictly blocks cloud in Offline mode)
+            val isOnline = prefs.routerMode != RouterMode.OFFLINE && osPermissionChecker.isNetworkConnected()
             val routeResult = ProviderFailoverRouter.selectProvider(
                 mode = prefs.routerMode,
-                internetConnected = false, // Honest default until real network transport adapter is wired
+                internetConnected = isOnline,
                 isSensitive = text.contains("رمز") || text.contains("password", ignoreCase = true),
                 requiresResearch = text.contains("پیدا کن") || text.contains("آخرین") ||
                     text.contains("search", ignoreCase = true) || text.contains("latest", ignoreCase = true),
@@ -251,6 +254,7 @@ class ConversationsViewModel @Inject constructor(
             val message = _uiState.value.messages.firstOrNull { it.id == messageId } ?: return@launch
             val plan = message.taskPlan ?: return@launch
 
+            val prefs = preferences.preferencesFlow.first()
             val auth = ConsentPolicyEngine.evaluateWithLease(
                 action = ProposedAction(
                     id = step.id,
@@ -263,8 +267,8 @@ class ConversationsViewModel @Inject constructor(
                     arguments = step.arguments,
                 ),
                 l2AutoConfirm = false,
-                memoryCaptureEnabled = true,
-                osGrantedPermissions = consentLeaseManager.leases.value.keys,
+                memoryCaptureEnabled = prefs.memoryCaptureEnabled,
+                osGrantedPermissions = osPermissionChecker.getGrantedPermissions(),
                 leases = consentLeaseManager.leases.value,
                 nowEpochMs = System.currentTimeMillis(),
             )
@@ -347,25 +351,44 @@ class ConversationsViewModel @Inject constructor(
         val prompt = step.arguments["prompt"] ?: step.title
         return when (step.actionId) {
             "create_reminder" -> {
+                val offsetMin = TaskPlanner.extractOffsetMinutes(prompt, defaultMinutes = 120)
                 reminderRepository.addManualReminder(
                     title = prompt.take(80),
-                    triggerAtEpochMs = System.currentTimeMillis() + 2 * 3_600_000L,
+                    triggerAtEpochMs = System.currentTimeMillis() + offsetMin * 60_000L,
                 )
-                if (lang == AppLocale.PERSIAN) "یادآور AlarmManager ثبت شد" else "AlarmManager reminder scheduled"
+                if (lang == AppLocale.PERSIAN) {
+                    "یادآور AlarmManager برای $offsetMin دقیقه دیگر ثبت شد"
+                } else {
+                    "AlarmManager reminder scheduled in ${offsetMin}m"
+                }
             }
             "schedule_publish" -> {
+                val platform = TaskPlanner.extractPlatform(prompt)
+                val offsetMin = TaskPlanner.extractOffsetMinutes(prompt, defaultMinutes = 24 * 60)
                 val created = publishRepository.createContent(
                     title = prompt.take(60),
                     description = "Planned via Jarvis multi-step pipeline",
                 )
                 publishRepository.scheduleWithReminder(
                     content = created,
-                    platform = PlatformType.INSTAGRAM,
-                    scheduledAtEpochMs = System.currentTimeMillis() + 24 * 3_600_000L,
+                    platform = platform,
+                    scheduledAtEpochMs = System.currentTimeMillis() + offsetMin * 60_000L,
                 )
-                if (lang == AppLocale.PERSIAN) "زمان‌بندی انتشار + یادآور ۳۰ دقیقه قبل ثبت شد" else "Publish scheduled with -30m reminder"
+                if (lang == AppLocale.PERSIAN) {
+                    "زمان‌بندی انتشار در ${platform.name} + یادآور ۳۰ دقیقه قبل ثبت شد"
+                } else {
+                    "Publish scheduled on ${platform.name} with -30m reminder"
+                }
             }
             "save_memory" -> {
+                val prefs = preferences.preferencesFlow.first()
+                if (!prefs.memoryCaptureEnabled) {
+                    return if (lang == AppLocale.PERSIAN) {
+                        "ثبت حافظه توسط کاربر متوقف شده است"
+                    } else {
+                        "Memory capture is paused by user setting"
+                    }
+                }
                 memoryRepository.upsert(
                     com.jarvis.assistant.core.model.MemoryItem(
                         id = "mem-${UUID.randomUUID().toString().take(8)}",

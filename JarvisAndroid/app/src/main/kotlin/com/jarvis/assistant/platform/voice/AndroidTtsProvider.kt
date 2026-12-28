@@ -6,6 +6,8 @@ import android.speech.tts.TextToSpeech
 import com.jarvis.assistant.core.model.TextToSpeechProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,12 +25,13 @@ class AndroidTtsProvider @Inject constructor(
     override val engineId: String = "android_system_tts"
     override val isLocal: Boolean = true
 
+    private val initMutex = Mutex()
     private var tts: TextToSpeech? = null
     private var initialized: Boolean = false
 
-    private suspend fun ensureInitialized(): Boolean {
-        if (initialized && tts != null) return true
-        return suspendCancellableCoroutine { cont ->
+    private suspend fun ensureInitialized(): Boolean = initMutex.withLock {
+        if (initialized && tts != null) return@withLock true
+        suspendCancellableCoroutine { cont ->
             val holder = arrayOfNulls<TextToSpeech>(1)
             var callbackStatus: Int? = null
             var callbackFiredSync = false

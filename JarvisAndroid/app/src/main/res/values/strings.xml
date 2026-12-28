@@ -66,4 +66,20 @@
     <string name="consent_section_title">Time-Limited Sensitive Leases</string>
     <string name="live_activity_title">Live Agent Activity</string>
     <string name="audit_log_title">Persistent Audit Trail</string>
+    <string name="nav_settings">Settings</string>
+    <string name="settings_title">Settings &amp; Permissions</string>
+    <string name="settings_subtitle">Language · privacy · OS runtime permissions</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_mode">Routing Mode</string>
+    <string name="settings_memory_capture">Memory Capture</string>
+    <string name="settings_memory_capture_desc">Allow Jarvis to propose saving new memories locally.</string>
+    <string name="settings_l2_auto">Auto-Confirm L2 Actions</string>
+    <string name="settings_l2_auto_desc">L3 and L4 ALWAYS require explicit confirmation.</string>
+    <string name="settings_cloud_consent">Cloud Consent (Sensitive)</string>
+    <string name="settings_cloud_consent_desc">Off by default. Sensitive prompts stay local-only.</string>
+    <string name="settings_os_permissions">Android OS Permissions</string>
+    <string name="settings_grant">Grant</string>
+    <string name="settings_granted">Granted</string>
+    <string name="settings_open_settings">System Settings</string>
+    <string name="action_back">Back</string>
 </resources>

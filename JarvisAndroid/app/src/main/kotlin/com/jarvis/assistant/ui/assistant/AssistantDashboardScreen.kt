@@ -121,6 +121,16 @@ fun AssistantDashboardScreen(
                         fontSize = 10.sp,
                     )
                 }
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.nav_settings),
+                    tint = JarvisColors.ElectricCyan,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .border(1.dp, JarvisColors.CyanHairline)
+                        .clickable { onOpenSection("settings") }
+                        .padding(5.dp),
+                )
             }
 
             Spacer(Modifier.height(14.dp))

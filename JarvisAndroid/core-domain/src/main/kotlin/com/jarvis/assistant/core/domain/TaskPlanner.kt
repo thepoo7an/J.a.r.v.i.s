@@ -2,6 +2,7 @@ package com.jarvis.assistant.core.domain
 
 import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.IntentType
+import com.jarvis.assistant.core.model.PlatformType
 import com.jarvis.assistant.core.model.RiskLevel
 import com.jarvis.assistant.core.model.RouteDecision
 import com.jarvis.assistant.core.model.TaskPlan
@@ -15,6 +16,9 @@ import com.jarvis.assistant.core.model.TaskStepStatus
  */
 object TaskPlanner {
     private val connectorRegex = Regex("\\s+(?:بعد|سپس|و بعد|و سپس|then|and then)\\s+", RegexOption.IGNORE_CASE)
+    private val minutesRegex = Regex("(\\d+)\\s*(?:دقیقه|min(?:ute)?s?)", RegexOption.IGNORE_CASE)
+    private val hoursRegex = Regex("(\\d+)\\s*(?:ساعت|h(?:ou)?rs?)", RegexOption.IGNORE_CASE)
+    private val daysRegex = Regex("(\\d+)\\s*(?:روز|days?)", RegexOption.IGNORE_CASE)
 
     fun buildPlan(
         planId: String,
@@ -131,6 +135,34 @@ object TaskPlanner {
             }
         }
         return plan.copy(steps = updated)
+    }
+
+    fun extractOffsetMinutes(segment: String, defaultMinutes: Int): Int {
+        val normalized = JarvisOrchestrator.normalizeDigits(segment).lowercase()
+        val parsed = when {
+            normalized.containsAny("نیم ساعت", "half hour", "half an hour") -> 30
+            normalized.containsAny("پس‌فردا", "پس فردا", "day after tomorrow") -> 2 * 24 * 60
+            normalized.containsAny("فردا", "tomorrow") -> 24 * 60
+            else -> {
+                daysRegex.find(normalized)?.groupValues?.getOrNull(1)?.toIntOrNull()?.times(24 * 60)
+                    ?: hoursRegex.find(normalized)?.groupValues?.getOrNull(1)?.toIntOrNull()?.times(60)
+                    ?: minutesRegex.find(normalized)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    ?: defaultMinutes
+            }
+        }
+        return parsed.coerceIn(5, 30 * 24 * 60)
+    }
+
+    fun extractPlatform(segment: String): PlatformType {
+        val normalized = segment.lowercase()
+        return when {
+            normalized.containsAny("تیک‌تاک", "تیک تاک", "tiktok") -> PlatformType.TIKTOK
+            normalized.containsAny("یوتیوب", "youtube", "shorts") -> PlatformType.YOUTUBE_SHORTS
+            normalized.containsAny("لینکدین", "linkedin") -> PlatformType.LINKEDIN
+            normalized.containsAny("توییتر", "اکس", "twitter") || Regex("\\bx\\b").containsMatchIn(normalized) ->
+                PlatformType.X_TWITTER
+            else -> PlatformType.INSTAGRAM
+        }
     }
 
     private fun String.containsAny(vararg needles: String): Boolean = needles.any { this.contains(it) }

@@ -64,4 +64,8 @@ class JarvisPreferences @Inject constructor(
     suspend fun setL2AutoConfirm(enabled: Boolean) {
         context.jarvisDataStore.edit { it[Keys.L2_AUTO_CONFIRM] = enabled }
     }
+
+    suspend fun setCloudConsentForSensitive(enabled: Boolean) {
+        context.jarvisDataStore.edit { it[Keys.CLOUD_CONSENT] = enabled }
+    }
 }

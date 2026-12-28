@@ -44,6 +44,7 @@ import com.jarvis.assistant.core.datastore.UserPreferences
 import com.jarvis.assistant.core.model.HudCoreState
 import com.jarvis.assistant.core.model.MemoryRepository
 import com.jarvis.assistant.data.AgentActivityTracker
+import com.jarvis.assistant.platform.device.OsPermissionChecker
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.ui.assistant.AssistantDashboardScreen
 import com.jarvis.assistant.ui.calendar.CalendarScreen
@@ -51,6 +52,7 @@ import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
 import com.jarvis.assistant.ui.conversations.ConversationsScreen
 import com.jarvis.assistant.ui.memory.MemoryVaultScreen
 import com.jarvis.assistant.ui.publish.PublishScreen
+import com.jarvis.assistant.ui.settings.SettingsScreen
 import com.jarvis.assistant.ui.theme.JarvisColors
 import com.jarvis.assistant.ui.theme.JarvisTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -64,6 +66,7 @@ object JarvisRoutes {
     const val PUBLISH = "publish"
     const val CALENDAR = "calendar"
     const val MEMORY = "memory"
+    const val SETTINGS = "settings"
 }
 
 private data class HudNavItem(
@@ -76,6 +79,7 @@ private data class HudNavItem(
 class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: JarvisPreferences
     @Inject lateinit var memoryRepository: MemoryRepository
+    @Inject lateinit var osPermissionChecker: OsPermissionChecker
     @Inject lateinit var telemetryMonitor: DeviceTelemetryMonitor
     @Inject lateinit var activityTracker: AgentActivityTracker
 
@@ -212,6 +216,28 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(JarvisRoutes.MEMORY) {
                                 MemoryVaultScreen()
+                            }
+                            composable(JarvisRoutes.SETTINGS) {
+                                SettingsScreen(
+                                    prefs = prefs,
+                                    osPermissionChecker = osPermissionChecker,
+                                    onSelectLocale = { locale ->
+                                        scope.launch { preferences.setLocale(locale) }
+                                    },
+                                    onSelectMode = { mode ->
+                                        scope.launch { preferences.setRouterMode(mode) }
+                                    },
+                                    onToggleMemoryCapture = { enabled ->
+                                        scope.launch { preferences.setMemoryCaptureEnabled(enabled) }
+                                    },
+                                    onToggleL2AutoConfirm = { enabled ->
+                                        scope.launch { preferences.setL2AutoConfirm(enabled) }
+                                    },
+                                    onToggleCloudConsent = { enabled ->
+                                        scope.launch { preferences.setCloudConsentForSensitive(enabled) }
+                                    },
+                                    onBack = { navController.popBackStack() },
+                                )
                             }
                         }
                     }

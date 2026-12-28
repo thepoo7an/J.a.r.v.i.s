@@ -1,9 +1,9 @@
 # Jarvis — Native Android Personal AI Assistant (`com.jarvis.assistant`)
 
-این مخزن **فقط نسخه Native Android** دستیار هوشمند شخصی **Jarvis** است (نسخه نمونه اولیه وب طبق درخواست کاربر به‌طور کامل حذف شده است).
+این مخزن نسخه **Native Android** دستیار هوشمند شخصی **Jarvis** است (`JarvisAndroid/`). فایل‌های `server.mjs`، `public/` و `package.json` در ریشه فقط برای سرور سبک **Preview** (وضعیت فایل‌های Kotlin و پیش‌نمایش) نگه داشته شده‌اند.
 
 > **وضعیت صادقانه بیلد و آزمون:**  
-> این محیط توسعه فاقد **JDK 17 / Gradle / Android SDK** و دستگاه فیزیکی **Nothing Phone (2a) Plus** است؛ بنابراین کامپایل Gradle، تست‌های JUnit و بنچمارک‌های سخت‌افزاری باید در **Android Studio** و روی گوشی واقعی اجرا شوند.
+> در این محیط `JDK 21`، `Gradle 8.8` و `Android SDK 35` وجود دارد، اما به دلیل محدودیت نرخ (HTTP 429) در دسترسی به Maven Central، اجرای کامل دانلود پلاگین‌های Gradle (`ksp` و ...) و ساخت APK در اینجا ممکن نشد. workflow خودکار **GitHub Actions** در `.github/workflows/android-ci.yml` برای اجرای `:core-domain:test` و `:app:assembleDebug` اضافه شده است. بنچمارک‌های سخت‌افزاری همچنان باید روی گوشی واقعی **Nothing Phone (2a) Plus** اجرا شوند.
 
 ## ویژگی‌های کلیدی پیاده‌سازی‌شده در `JarvisAndroid/`
 
