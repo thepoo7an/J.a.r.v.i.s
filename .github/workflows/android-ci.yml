@@ -71,7 +71,7 @@ jobs:
           ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
           ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
         shell: bash
-        run: gradle :app:assembleRelease --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
+        run: gradle :app:assembleRelease --stacktrace --info 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
       - name: Clean up temporary signing keystore
         if: always()
