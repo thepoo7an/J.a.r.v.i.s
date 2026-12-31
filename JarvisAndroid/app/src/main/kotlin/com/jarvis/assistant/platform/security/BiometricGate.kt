@@ -1,32 +1,26 @@
 package com.jarvis.assistant.platform.security
 
 import android.app.Activity
-import android.app.KeyguardManager
 import android.content.Context
-import android.hardware.biometric.BiometricManager
-import android.hardware.biometric.BiometricPrompt
-import android.os.Build
-import android.os.CancellationSignal
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 
 /**
- * Native framework BiometricPrompt gate protecting L3/L4 high-risk actions.
- * Works directly with ComponentActivity (zero extra androidx.biometric dependency).
- * Never silently bypasses approval: when hardware auth is unavailable, callers must
- * present an explicit high-friction confirmation dialog.
+ * androidx.biometric gate protecting L3/L4 high-risk actions.
+ * BIOMETRIC_STRONG or DEVICE_CREDENTIAL — never silently bypasses approval:
+ * when the host cannot show a BiometricPrompt (not a FragmentActivity, or
+ * strong auth unavailable), callers must present an explicit high-friction
+ * confirmation dialog via [onFallbackRequired].
  */
 object BiometricGate {
 
-    fun isStrongAuthAvailable(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bm = context.getSystemService(BiometricManager::class.java) ?: return false
-            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            return bm.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
-        }
-        val km = context.getSystemService(KeyguardManager::class.java) ?: return false
-        return km.isDeviceSecure
-    }
+    private const val AUTHENTICATORS =
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    fun isStrongAuthAvailable(context: Context): Boolean =
+        BiometricManager.from(context).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
 
     fun authenticate(
         activity: Activity,
@@ -37,58 +31,43 @@ object BiometricGate {
         onDenied: (String) -> Unit,
         onFallbackRequired: () -> Unit,
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !isStrongAuthAvailable(activity)) {
+        val host = activity as? FragmentActivity
+        if (host == null || !isStrongAuthAvailable(host)) {
             onFallbackRequired()
             return
         }
 
-        val executor = ContextCompat.getMainExecutor(activity)
-        val cancellationSignal = CancellationSignal()
-        val builder = BiometricPrompt.Builder(activity)
+        val executor = ContextCompat.getMainExecutor(host)
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
+            .setAllowedAuthenticators(AUTHENTICATORS)
+            .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-            )
-        } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            builder.setDeviceCredentialAllowed(true)
-        } else {
-            builder.setNegativeButton(cancelLabel, executor) { _, _ ->
-                onDenied("Biometric verification cancelled")
+        val callback = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onAuthenticated()
+            }
+
+            override fun onAuthenticationFailed() {
+                // Individual attempt rejected by the sensor; the system keeps the prompt up.
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                when (errorCode) {
+                    BiometricPrompt.ERROR_USER_CANCELED,
+                    BiometricPrompt.ERROR_CANCELED,
+                    BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+                    -> onDenied(errString.toString())
+                    else -> onFallbackRequired()
+                }
             }
         }
 
-        runCatching {
-            val prompt = builder.build()
-            prompt.authenticate(
-                cancellationSignal,
-                executor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
-                        onAuthenticated()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                        if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS ||
-                            errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT ||
-                            errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL
-                        ) {
-                            onFallbackRequired()
-                        } else {
-                            onDenied(errString?.toString() ?: "Authentication error ($errorCode)")
-                        }
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        // Framework handles retry feedback; do not terminate session prematurely.
-                    }
-                },
-            )
-        }.onFailure {
+        try {
+            BiometricPrompt(host, executor, callback).authenticate(promptInfo)
+        } catch (_: IllegalArgumentException) {
+            // e.g. a non-AppCompat host theme on some OEMs — never silently bypass.
             onFallbackRequired()
         }
     }

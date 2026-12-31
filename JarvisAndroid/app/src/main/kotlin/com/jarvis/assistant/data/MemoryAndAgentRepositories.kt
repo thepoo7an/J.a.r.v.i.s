@@ -78,7 +78,6 @@ class RoomMemoryRepository @Inject constructor(
             candidates = candidates,
             allowedLayers = layers,
             limit = limit,
-            nowEpochMs = now,
         )
     }
 

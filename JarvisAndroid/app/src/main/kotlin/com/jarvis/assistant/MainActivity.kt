@@ -164,8 +164,9 @@ class MainActivity : ComponentActivity() {
                 val upcomingSchedulesCount = schedules.count {
                     it.scheduledAtEpochMs in (nowSnapshot - 3_600_000L)..(nowSnapshot + 72 * 3_600_000L)
                 }
-                val consentedMemoryCount = memories.count {
-                    it.consentGranted && (it.expiresAtEpochMs == null || it.expiresAtEpochMs > nowSnapshot)
+                val consentedMemoryCount = memories.count { item ->
+                    val expiry = item.expiresAtEpochMs
+                    item.consentGranted && (expiry == null || expiry > nowSnapshot)
                 }
 
                 LaunchedEffect(dueRemindersCount, upcomingSchedulesCount, consentedMemoryCount) {
