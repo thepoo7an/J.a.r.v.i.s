@@ -11,6 +11,32 @@ enum class RouterMode {
     ONLINE,
 }
 
+enum class AssistantTone(
+    val labelEn: String,
+    val labelFa: String,
+    val promptEn: String,
+    val promptFa: String,
+) {
+    CONCISE(
+        labelEn = "Concise",
+        labelFa = "کوتاه و رسمی",
+        promptEn = "Keep answers crisp, formal, and straight to the point (1-3 short sentences when possible).",
+        promptFa = "پاسخ‌ها را کوتاه، رسمی، دقیق و مستقیم بنویس (در صورت امکان ۱ تا ۳ جمله کوتاه).",
+    ),
+    FRIENDLY(
+        labelEn = "Friendly",
+        labelFa = "صمیمی",
+        promptEn = "Use a warm, encouraging, conversational tone while staying helpful and accurate.",
+        promptFa = "لحن گرم، صمیمی، دلگرم‌کننده و روان داشته باش و در عین حال دقیق و کاربردی بمان.",
+    ),
+    ANALYTICAL(
+        labelEn = "Analytical",
+        labelFa = "تحلیلی",
+        promptEn = "Give structured reasoning with clear trade-offs, bullet points, and practical next steps.",
+        promptFa = "پاسخ را با ساختار تحلیلی، نکات کلیدی، مقایسه مزایا/معایب و قدم بعدی عملی ارائه بده.",
+    ),
+}
+
 enum class PrivacyPolicy {
     LOCAL_ONLY,
     CLOUD_WITH_CONSENT,
@@ -123,6 +149,7 @@ data class MemoryItem(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val sourceConversationId: String? = null,
+    val expiresAtEpochMs: Long? = null,
 )
 
 data class ContentItem(

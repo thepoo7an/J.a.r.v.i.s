@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement, offline model profile, or UI upgrade for Icy
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like Icy to do?
+      placeholder: Describe the feature and how it helps privacy-first or offline workflows.
+    validations:
+      required: true
+  - type: dropdown
+    id: offline_impact
+    attributes:
+      label: Offline-first compatibility
+      options:
+        - Works fully offline
+        - Hybrid (offline + optional cloud)
+        - Cloud-only (must respect OFFLINE hard block)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional context or device benchmarks
+      placeholder: Links, screenshots, or model speed notes (optional).

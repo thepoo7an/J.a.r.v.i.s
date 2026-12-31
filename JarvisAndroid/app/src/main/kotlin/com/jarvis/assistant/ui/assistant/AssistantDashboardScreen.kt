@@ -51,6 +51,7 @@ import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.ui.hud.JarvisRadialHud
 import com.jarvis.assistant.ui.hud.LiveActivityStrip
 import com.jarvis.assistant.ui.theme.JarvisColors
+import java.util.Calendar
 
 @Composable
 fun AssistantDashboardScreen(
@@ -58,10 +59,15 @@ fun AssistantDashboardScreen(
     hudState: HudCoreState,
     activeModelLabel: String,
     memoryCount: Int,
+    audioLevel: Float = 0f,
+    dueRemindersCount: Int = 0,
+    upcomingSchedulesCount: Int = 0,
+    consentedMemoryCount: Int = memoryCount,
     telemetry: DeviceTelemetrySnapshot? = null,
     latestActivity: AgentActivityEvent? = null,
     onSelectMode: (RouterMode) -> Unit,
     onActivateVoice: () -> Unit,
+    onSpeakBrief: (String) -> Unit = {},
     onSubmitCommand: (String) -> Unit,
     onOpenSection: (String) -> Unit,
 ) {
@@ -93,7 +99,7 @@ fun AssistantDashboardScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "JARVIS",
+                            text = "ICY",
                             color = JarvisColors.IceCyan,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
@@ -102,10 +108,11 @@ fun AssistantDashboardScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "// ${routerMode.name}",
-                            color = JarvisColors.ElectricCyan.copy(alpha = 0.78f),
+                            text = routerMode.name,
+                            color = JarvisColors.ElectricCyan.copy(alpha = 0.82f),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
+                            letterSpacing = 1.sp,
                         )
                     }
                     Text(
@@ -175,11 +182,12 @@ fun AssistantDashboardScreen(
 
             Spacer(Modifier.height(18.dp))
 
-            // Central Live Cyan Radial Arc HUD Core
+            // Central Live Cyan Radial Arc HUD Core (reactive to real AudioRecord RMS)
             JarvisRadialHud(
                 coreState = hudState,
                 onActivate = onActivateVoice,
                 size = 286.dp,
+                audioLevel = audioLevel,
             )
 
             Spacer(Modifier.height(10.dp))
@@ -259,7 +267,60 @@ fun AssistantDashboardScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+
+        // Smart Daily Brief Card
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            hour < 12 -> stringResource(R.string.brief_greeting_morning)
+            hour < 17 -> stringResource(R.string.brief_greeting_afternoon)
+            else -> stringResource(R.string.brief_greeting_evening)
+        }
+        val briefTitle = stringResource(R.string.brief_title)
+        val briefSpeakLabel = stringResource(R.string.brief_read_aloud)
+        val spokenBrief = "$greeting. $dueRemindersCount ${stringResource(R.string.brief_reminders)}, $upcomingSchedulesCount ${stringResource(R.string.brief_schedules)}, $consentedMemoryCount ${stringResource(R.string.brief_memories)}."
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JarvisColors.CyanHairline)
+                .background(JarvisColors.HudSurface)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "$greeting · $briefTitle",
+                    color = JarvisColors.IceCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = briefSpeakLabel,
+                    color = JarvisColors.ElectricCyan,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .border(1.dp, JarvisColors.CyanHairline)
+                        .clickable { onSpeakBrief(spokenBrief) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                DailyStatBox(dueRemindersCount.toString(), stringResource(R.string.brief_reminders), Modifier.weight(1f))
+                DailyStatBox(upcomingSchedulesCount.toString(), stringResource(R.string.brief_schedules), Modifier.weight(1f))
+                DailyStatBox(consentedMemoryCount.toString(), stringResource(R.string.brief_memories), Modifier.weight(1f))
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         // Quick Capability Strip (Publish is one peer module among others)
         Row(
@@ -315,6 +376,35 @@ private fun QuickHudTile(
         Text(
             text = label,
             color = JarvisColors.TextPrimary,
+            fontSize = 10.sp,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun DailyStatBox(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .border(1.dp, JarvisColors.CyanHairline)
+            .background(JarvisColors.OledBackground)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            color = JarvisColors.ElectricCyan,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+        )
+        Text(
+            text = label,
+            color = JarvisColors.TextSecondary,
             fontSize = 10.sp,
             maxLines = 1,
         )

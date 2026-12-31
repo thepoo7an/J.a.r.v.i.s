@@ -5,6 +5,7 @@ import com.jarvis.assistant.core.database.ActionLogEntity
 import com.jarvis.assistant.core.database.MemoryDao
 import com.jarvis.assistant.core.database.MemoryItemEntity
 import com.jarvis.assistant.core.domain.ConsentPolicyEngine
+import com.jarvis.assistant.core.domain.MemoryIntelligence
 import com.jarvis.assistant.core.domain.MemorySearchEngine
 import com.jarvis.assistant.core.model.ActionLogRecord
 import com.jarvis.assistant.core.model.AgentActivityEvent
@@ -60,6 +61,7 @@ class RoomMemoryRepository @Inject constructor(
         layers: Set<MemoryLayer>,
         limit: Int,
     ): List<MemoryItem> {
+        val now = System.currentTimeMillis()
         val ftsQuery = MemorySearchEngine.buildFtsMatchQuery(query)
         val candidates = if (ftsQuery.isNotEmpty()) {
             runCatching { memoryDao.searchConsentedFts(ftsQuery, limit = 30) }
@@ -67,17 +69,23 @@ class RoomMemoryRepository @Inject constructor(
         } else {
             memoryDao.getConsented()
         }.map { it.toDomain() }
+            .let { MemoryIntelligence.filterActive(it, now) }
 
         return MemorySearchEngine.rankBm25(
             query = query,
             candidates = candidates,
             allowedLayers = layers,
             limit = limit,
+            nowEpochMs = now,
         )
     }
 
     override suspend fun clearLayer(layer: MemoryLayer): Result<Unit> = runCatching {
         memoryDao.clearLayer(layer.name.lowercase())
+    }
+
+    override suspend fun purgeExpired(nowEpochMs: Long): Result<Int> = runCatching {
+        memoryDao.purgeExpired(nowEpochMs)
     }
 }
 
@@ -221,6 +229,7 @@ private fun MemoryItemEntity.toDomain(): MemoryItem = MemoryItem(
     createdAtEpochMs = createdAt,
     updatedAtEpochMs = updatedAt,
     sourceConversationId = sourceConversationId,
+    expiresAtEpochMs = expiresAtEpochMs,
 )
 
 private fun MemoryItem.toEntity(): MemoryItemEntity = MemoryItemEntity(
@@ -233,4 +242,5 @@ private fun MemoryItem.toEntity(): MemoryItemEntity = MemoryItemEntity(
     sourceConversationId = sourceConversationId,
     createdAt = createdAtEpochMs,
     updatedAt = updatedAtEpochMs,
+    expiresAtEpochMs = expiresAtEpochMs,
 )

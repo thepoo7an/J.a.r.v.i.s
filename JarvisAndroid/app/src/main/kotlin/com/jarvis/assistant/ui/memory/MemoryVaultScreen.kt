@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,24 +38,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jarvis.assistant.R
+import com.jarvis.assistant.core.domain.MemoryExpiryPreset
+import com.jarvis.assistant.core.domain.MemoryIntelligence
+import com.jarvis.assistant.core.domain.MemoryIssueType
 import com.jarvis.assistant.core.model.MemoryItem
 import com.jarvis.assistant.core.model.MemoryLayer
 import com.jarvis.assistant.ui.hud.HudPanel
 import com.jarvis.assistant.ui.hud.HudStatusTag
 import com.jarvis.assistant.ui.theme.JarvisColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemoryVaultScreen(
     viewModel: MemoryVaultViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -89,6 +98,41 @@ fun MemoryVaultScreen(
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.padding(start = 4.dp))
                 Text(stringResource(R.string.publish_new_content), fontSize = 12.sp)
+            }
+        }
+
+        if (state.expiredCount > 0 || state.compactableCount >= 4) {
+            Spacer(Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (state.expiredCount > 0) {
+                    OutlinedButton(
+                        onClick = viewModel::purgeExpired,
+                        shape = RectangleShape,
+                        border = BorderStroke(1.dp, JarvisColors.DangerRose),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisColors.DangerRose),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.memory_purge_expired, state.expiredCount),
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+                if (state.compactableCount >= 4) {
+                    OutlinedButton(
+                        onClick = { viewModel.compactOlder(isPersian = isRtl) },
+                        shape = RectangleShape,
+                        border = BorderStroke(1.dp, JarvisColors.ElectricCyan),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisColors.IceCyan),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.memory_compact_older),
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
             }
         }
 
@@ -147,8 +191,11 @@ fun MemoryVaultScreen(
                 }
             } else {
                 items(state.items, key = { it.id }) { item ->
+                    val expired = MemoryIntelligence.isExpired(item, state.nowEpochMs)
                     MemoryHudCard(
                         item = item,
+                        expired = expired,
+                        nowEpochMs = state.nowEpochMs,
                         onToggleConsent = { viewModel.toggleConsent(item) },
                         onDelete = { viewModel.deleteMemory(item.id) },
                     )
@@ -162,22 +209,33 @@ fun MemoryVaultScreen(
         var content by remember { mutableStateOf("") }
         var keywords by remember { mutableStateOf("") }
         var layer by remember { mutableStateOf(MemoryLayer.LONG_TERM) }
+        var expiryPreset by remember { mutableStateOf(MemoryExpiryPreset.NEVER) }
+        val conflict = state.pendingConflict
 
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
+            onDismissRequest = {
+                viewModel.dismissConflict()
+                showAddDialog = false
+            },
             containerColor = JarvisColors.HudSurfaceElevated,
             title = { Text(stringResource(R.string.memory_add_title), color = JarvisColors.IceCyan) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = topic,
-                        onValueChange = { topic = it },
+                        onValueChange = {
+                            topic = it
+                            if (conflict != null) viewModel.dismissConflict()
+                        },
                         label = { Text(stringResource(R.string.field_title)) },
                         singleLine = true,
                     )
                     OutlinedTextField(
                         value = content,
-                        onValueChange = { content = it },
+                        onValueChange = {
+                            content = it
+                            if (conflict != null) viewModel.dismissConflict()
+                        },
                         label = { Text(stringResource(R.string.field_description)) },
                     )
                     OutlinedTextField(
@@ -195,22 +253,102 @@ fun MemoryVaultScreen(
                             )
                         }
                     }
+                    Text(
+                        text = stringResource(R.string.memory_expiry_label),
+                        color = JarvisColors.TextSecondary,
+                        fontSize = 11.sp,
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(MemoryExpiryPreset.entries) { preset ->
+                            LayerChip(
+                                label = if (isRtl) preset.labelFa else preset.labelEn,
+                                selected = expiryPreset == preset,
+                                onClick = { expiryPreset = preset },
+                            )
+                        }
+                    }
+                    if (conflict != null) {
+                        val accent = if (conflict.type == MemoryIssueType.CONFLICT) {
+                            JarvisColors.DangerRose
+                        } else {
+                            JarvisColors.AlertAmber
+                        }
+                        Surface(
+                            shape = RectangleShape,
+                            color = accent.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, accent),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = if (conflict.type == MemoryIssueType.CONFLICT) {
+                                        stringResource(R.string.memory_conflict_detected)
+                                    } else {
+                                        stringResource(R.string.memory_duplicate_detected)
+                                    },
+                                    color = accent,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = if (isRtl) conflict.reasonFa else conflict.reasonEn,
+                                    color = JarvisColors.TextPrimary,
+                                    fontSize = 11.sp,
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            viewModel.resolveConflictReplace()
+                                            showAddDialog = false
+                                        },
+                                        shape = RectangleShape,
+                                    ) {
+                                        Text(stringResource(R.string.memory_replace_existing), fontSize = 11.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.resolveConflictSaveAnyway()
+                                            showAddDialog = false
+                                        },
+                                        shape = RectangleShape,
+                                        border = BorderStroke(1.dp, accent),
+                                    ) {
+                                        Text(stringResource(R.string.memory_save_anyway), color = accent, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.addMemory(topic, content, layer, keywords)
-                        showAddDialog = false
+                        val saved = viewModel.addMemory(
+                            topic = topic,
+                            content = content,
+                            layer = layer,
+                            keywordsRaw = keywords,
+                            expiryPreset = expiryPreset,
+                        )
+                        if (saved) showAddDialog = false
                     },
-                    enabled = topic.isNotBlank() && content.isNotBlank(),
+                    enabled = topic.isNotBlank() && content.isNotBlank() && conflict == null,
                     shape = RectangleShape,
                 ) {
                     Text(stringResource(R.string.action_save))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
+                TextButton(
+                    onClick = {
+                        viewModel.dismissConflict()
+                        showAddDialog = false
+                    },
+                ) {
                     Text(stringResource(R.string.action_cancel), color = JarvisColors.TextSecondary)
                 }
             },
@@ -242,6 +380,8 @@ private fun LayerChip(
 @Composable
 private fun MemoryHudCard(
     item: MemoryItem,
+    expired: Boolean,
+    nowEpochMs: Long,
     onToggleConsent: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -254,15 +394,29 @@ private fun MemoryHudCard(
             ) {
                 Text(
                     text = item.topic,
-                    color = JarvisColors.TextPrimary,
+                    color = if (expired) JarvisColors.TextSecondary else JarvisColors.TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                HudStatusTag(
-                    text = item.layer.name,
-                    color = if (item.consentGranted) JarvisColors.ElectricCyan else JarvisColors.AlertAmber,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (expired) {
+                        HudStatusTag(
+                            text = stringResource(R.string.memory_expired_badge),
+                            color = JarvisColors.DangerRose,
+                        )
+                    } else if (item.expiresAtEpochMs != null) {
+                        val daysLeft = ((item.expiresAtEpochMs - nowEpochMs) / (24L * 3_600_000L)).coerceAtLeast(1L)
+                        HudStatusTag(
+                            text = stringResource(R.string.memory_expires_in_days, daysLeft.toInt()),
+                            color = JarvisColors.AlertAmber,
+                        )
+                    }
+                    HudStatusTag(
+                        text = item.layer.name,
+                        color = if (item.consentGranted && !expired) JarvisColors.ElectricCyan else JarvisColors.AlertAmber,
+                    )
+                }
             }
             Text(text = item.content, color = JarvisColors.TextSecondary, fontSize = 12.sp)
             Row(

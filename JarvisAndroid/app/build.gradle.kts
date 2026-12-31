@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,16 +9,45 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+val releaseStoreFilePath = keystoreProperties.getProperty("storeFile")?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ICY_KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
+val releaseStorePassword = keystoreProperties.getProperty("storePassword")?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ICY_KEYSTORE_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ICY_KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() }
+val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ICY_KEY_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
+
+val resolvedKeystoreFile = releaseStoreFilePath?.let { path ->
+    val candidate = File(path)
+    if (candidate.isAbsolute) candidate else rootProject.file(path)
+}
+val hasReleaseSigning = resolvedKeystoreFile != null &&
+    resolvedKeystoreFile.isFile &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
 android {
     namespace = "com.jarvis.assistant"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.jarvis.assistant"
+        applicationId = "com.icy.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -23,14 +55,33 @@ android {
         }
     }
 
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = resolvedKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
         }
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "fa")
     }
 
     compileOptions {
@@ -49,7 +100,12 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/LICENSE*",
+                "/META-INF/NOTICE*",
+                "DebugProbesKt.bin",
+            )
         }
     }
 }
@@ -83,6 +139,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.mediapipe.tasks.genai)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a bug or crash in Icy (Android or web preview)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Never paste API keys, passwords, or private user data.**
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component
+      options:
+        - Android App (JarvisAndroid)
+        - Offline Model (LiteRT / MediaPipe)
+        - Memory Vault / Room
+        - Web Preview (server.mjs / public/index.html)
+        - GitHub Actions CI
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Device / Android version / Browser
+      placeholder: "e.g., Pixel 8 · Android 15 · 8 GB RAM"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Switch mode to ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true

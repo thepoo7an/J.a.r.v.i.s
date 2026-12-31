@@ -29,7 +29,7 @@ object AppModule {
             JarvisDatabase::class.java,
             JarvisDatabase.DATABASE_NAME,
         )
-            .addMigrations(JarvisDatabase.MIGRATION_1_2)
+            .addMigrations(JarvisDatabase.MIGRATION_1_2, JarvisDatabase.MIGRATION_2_3)
             // No fallbackToDestructiveMigration() — explicit Migration(from, to) required on schema bumps.
             .build()
 

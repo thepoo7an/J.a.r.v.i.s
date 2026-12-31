@@ -61,6 +61,9 @@ interface MemoryDao {
 
     @Query("DELETE FROM memory_items WHERE layer = :layer")
     suspend fun clearLayer(layer: String)
+
+    @Query("DELETE FROM memory_items WHERE expires_at_epoch_ms IS NOT NULL AND expires_at_epoch_ms <= :nowEpochMs")
+    suspend fun purgeExpired(nowEpochMs: Long): Int
 }
 
 @Dao
@@ -153,7 +156,7 @@ interface ContentAndPublishDao {
         ModelDownloadEntity::class,
         ProviderSettingEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class JarvisDatabase : RoomDatabase() {
@@ -206,6 +209,14 @@ abstract class JarvisDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "INSERT INTO `memory_items_fts`(`memory_items_fts`) VALUES('rebuild')",
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `memory_items` ADD COLUMN `expires_at_epoch_ms` INTEGER DEFAULT NULL",
                 )
             }
         }

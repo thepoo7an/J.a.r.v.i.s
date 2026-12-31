@@ -18,6 +18,7 @@ data class ContentEntity(
     @ColumnInfo(name = "is_archived") val isArchived: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "expires_at_epoch_ms") val expiresAtEpochMs: Long? = null,
 )
 
 @Entity(
@@ -145,6 +146,7 @@ data class MemoryItemEntity(
     @ColumnInfo(name = "source_conversation_id") val sourceConversationId: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "expires_at_epoch_ms") val expiresAtEpochMs: Long? = null,
 )
 
 /**

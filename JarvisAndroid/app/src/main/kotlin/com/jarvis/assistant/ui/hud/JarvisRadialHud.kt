@@ -56,8 +56,10 @@ fun JarvisRadialHud(
     onActivate: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 310.dp,
+    audioLevel: Float = 0f,
 ) {
     val transition = rememberInfiniteTransition(label = "jarvis_hud")
+    val clampedRms = audioLevel.coerceIn(0f, 1f)
 
     val primaryDuration = when (coreState) {
         HudCoreState.LISTENING -> 7000
@@ -109,7 +111,13 @@ fun JarvisRadialHud(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        cyan.copy(alpha = if (coreState == HudCoreState.LISTENING) 0.24f else 0.14f),
+                        cyan.copy(
+                            alpha = if (coreState == HudCoreState.LISTENING) {
+                                (0.20f + clampedRms * 0.22f).coerceIn(0f, 0.45f)
+                            } else {
+                                0.14f
+                            },
+                        ),
                         cyan.copy(alpha = 0.04f),
                         Color.Transparent,
                     ),
@@ -158,10 +166,10 @@ fun JarvisRadialHud(
                 }
             }
 
-            // Reactive 56-bar radial audio spectrum ring
+            // Reactive 56-bar radial audio spectrum ring (driven by real AudioRecord RMS while listening)
             val waveBase = maxR * 0.70f
             val waveAmp = maxR * when (coreState) {
-                HudCoreState.LISTENING -> 0.11f
+                HudCoreState.LISTENING -> 0.06f + clampedRms * 0.13f
                 HudCoreState.SPEAKING -> 0.095f
                 HudCoreState.THINKING -> 0.065f
                 HudCoreState.IDLE -> 0.035f

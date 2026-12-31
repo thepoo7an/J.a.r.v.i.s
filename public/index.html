@@ -2,46 +2,68 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jarvis — Personal AI Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Icy — Personal AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #040812;
-      --surface: #060e1b;
-      --surface-hi: #081529;
+      --surface: rgba(8, 17, 32, 0.88);
+      --surface-solid: #081120;
+      --surface-hi: rgba(12, 26, 48, 0.94);
+      --surface-glass: rgba(6, 13, 25, 0.82);
       --cyan: #00e5ff;
-      --ice: #7defff;
-      --cyan-muted: rgba(0, 229, 255, 0.40);
-      --hairline: rgba(0, 229, 255, 0.22);
-      --text: #e6faff;
-      --text-2: #8fb7c7;
+      --ice: #8beeff;
+      --cyan-soft: rgba(0, 229, 255, 0.14);
+      --cyan-muted: rgba(0, 229, 255, 0.36);
+      --hairline: rgba(148, 210, 232, 0.14);
+      --hairline-hi: rgba(0, 229, 255, 0.34);
+      --text: #eaf8ff;
+      --text-2: #8eb2c4;
       --amber: #fbbf24;
       --rose: #fb7185;
       --green: #34d399;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans-fa: "Vazirmatn", "Plus Jakarta Sans", system-ui, -apple-system, Tahoma, sans-serif;
+      --sans-en: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --r-lg: 16px;
+      --r-md: 12px;
+      --r-sm: 10px;
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.32);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: var(--sans);
+      font-family: var(--sans-fa);
       min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
+    html[dir="ltr"] body { font-family: var(--sans-en); }
 
     body {
       display: flex;
       flex-direction: column;
-      max-width: 720px;
+      width: 100%;
+      max-width: 1160px;
       margin: 0 auto;
       min-height: 100vh;
-      border-inline: 1px solid rgba(0, 229, 255, 0.08);
       background:
-        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.08), transparent 46%),
+        radial-gradient(ellipse 70% 42% at 50% 0%, rgba(0, 229, 255, 0.09), transparent 62%),
+        radial-gradient(circle at 12% 24%, rgba(52, 211, 153, 0.04), transparent 36%),
         var(--bg);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
     }
 
     header.topbar {
@@ -49,75 +71,119 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 16px;
-      background: var(--surface);
+      padding: 10px 16px;
+      min-height: 56px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--hairline);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 25;
     }
-    .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .brand-row { display: flex; align-items: center; gap: 8px; }
+    .brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.72);
+      flex-shrink: 0;
+    }
     .brand h1 {
       margin: 0;
       font-family: var(--mono);
-      font-size: 17px;
+      font-size: 16px;
+      font-weight: 700;
       letter-spacing: 3px;
       color: var(--ice);
     }
-    .brand-mode {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: rgba(0, 229, 255, 0.8);
-      direction: ltr;
-    }
     .brand-sub {
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--text-2);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       direction: ltr;
       text-align: start;
+      font-variant-numeric: tabular-nums;
     }
 
-    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .topbar-lang {
+      min-width: 44px;
+      min-height: 36px;
+      border-radius: var(--r-sm);
+    }
 
     .btn {
       font-family: inherit;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
-      color: var(--cyan);
-      background: transparent;
-      border: 1px solid var(--hairline);
-      padding: 7px 12px;
+      color: var(--ice);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--hairline-hi);
+      border-radius: var(--r-sm);
+      padding: 8px 13px;
+      min-height: 38px;
       cursor: pointer;
-      transition: background 140ms ease, border-color 140ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 140ms var(--ease), background 150ms var(--ease), border-color 150ms var(--ease);
     }
-    .btn:hover { background: rgba(0, 229, 255, 0.12); border-color: var(--cyan); }
+    .btn:hover { background: rgba(0, 229, 255, 0.11); border-color: var(--cyan); }
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
       background: var(--cyan);
-      color: var(--bg);
+      color: #03101c;
       border-color: var(--cyan);
+      font-weight: 700;
     }
-    .btn-primary:hover { background: var(--ice); }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary:hover { background: var(--ice); border-color: var(--ice); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn-danger {
       color: var(--rose);
-      border-color: var(--rose);
-      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.09);
     }
-    .btn-danger:hover { background: rgba(251, 113, 133, 0.24); }
-    .btn-amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.5); }
-    .btn-green { color: var(--green); border-color: rgba(52, 211, 153, 0.5); }
-    .btn-sm { padding: 5px 9px; font-size: 11px; }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.18); border-color: var(--rose); }
+    .btn-amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.06); }
+    .btn-green { color: var(--green); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.06); }
+    .btn-sm { padding: 6px 10px; min-height: 32px; font-size: 11.5px; border-radius: 9px; }
+    .btn-icon { width: 38px; min-width: 38px; padding: 0; }
 
     main {
       flex: 1;
-      padding: 14px 16px 86px;
+      width: 100%;
+      padding: 16px 16px 92px;
       display: flex;
       flex-direction: column;
+      gap: 14px;
+      animation: viewFade 180ms var(--ease);
+    }
+
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bento-assistant {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .bento-side {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 12px;
     }
 
@@ -125,25 +191,19 @@
       position: relative;
       background: var(--surface);
       border: 1px solid var(--hairline);
-      padding: 14px;
+      border-radius: var(--r-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
     }
-    .panel-hi { background: var(--surface-hi); border-color: var(--cyan-muted); }
-    .panel::before, .panel::after {
-      content: "";
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      pointer-events: none;
+    .panel-hi {
+      background: var(--surface-hi);
+      border-color: var(--hairline-hi);
     }
-    .panel::before {
-      top: -1px; left: -1px;
-      border-top: 2px solid rgba(0, 229, 255, 0.72);
-      border-left: 2px solid rgba(0, 229, 255, 0.72);
-    }
-    .panel::after {
-      bottom: -1px; right: -1px;
-      border-bottom: 2px solid rgba(0, 229, 255, 0.72);
-      border-right: 2px solid rgba(0, 229, 255, 0.72);
+    .hud-panel {
+      background:
+        radial-gradient(circle at 50% 44%, rgba(0, 229, 255, 0.08), transparent 58%),
+        var(--surface);
     }
 
     .mode-bar {
@@ -151,45 +211,51 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
       padding: 4px;
-      background: var(--bg);
+      background: rgba(4, 8, 18, 0.72);
       border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
       margin-bottom: 14px;
     }
     .mode-btn {
-      background: var(--bg);
+      background: transparent;
       color: var(--text-2);
       border: 1px solid transparent;
-      padding: 8px 6px;
-      font-size: 12px;
-      font-weight: 500;
+      border-radius: 9px;
+      padding: 9px 6px;
+      min-height: 38px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
       cursor: pointer;
+      transition: background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
     }
+    .mode-btn:hover { color: var(--text); }
     .mode-btn.active {
       color: var(--ice);
-      border-color: rgba(0, 229, 255, 0.65);
-      background: rgba(0, 229, 255, 0.16);
+      border-color: rgba(0, 229, 255, 0.55);
+      background: rgba(0, 229, 255, 0.14);
     }
 
     .hud-wrap {
       position: relative;
-      width: 280px;
-      height: 280px;
-      margin: 0 auto;
+      width: 268px;
+      height: 268px;
+      margin: 2px auto 0;
       display: grid;
       place-items: center;
     }
     .hud-wrap canvas {
-      width: 280px;
-      height: 280px;
+      width: 268px;
+      height: 268px;
       display: block;
     }
     .ptt-core {
       position: absolute;
-      width: 90px;
-      height: 90px;
+      width: 92px;
+      height: 92px;
       border-radius: 50%;
       border: 1.5px solid rgba(0, 229, 255, 0.55);
-      background: rgba(4, 8, 18, 0.92);
+      background: radial-gradient(circle at 35% 30%, rgba(12, 28, 48, 0.96), rgba(4, 8, 18, 0.96));
       color: var(--cyan);
       display: flex;
       flex-direction: column;
@@ -198,45 +264,85 @@
       gap: 4px;
       cursor: pointer;
       font-family: var(--mono);
-      font-size: 9px;
-      letter-spacing: 1.6px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 1.4px;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.14), inset 0 0 14px rgba(0, 229, 255, 0.08);
+      transition: transform 150ms var(--ease), border-color 150ms var(--ease), box-shadow 180ms var(--ease);
     }
+    .ptt-core:hover { transform: scale(1.03); border-color: var(--ice); }
+    .ptt-core:active { transform: scale(0.96); }
     .ptt-core.listening {
       border-width: 2px;
       border-color: var(--cyan);
-      background: rgba(0, 229, 255, 0.20);
-      box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.42);
     }
     .ptt-core svg { width: 28px; height: 28px; }
 
     .hud-status {
       text-align: center;
       color: var(--ice);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       margin: 10px 0 14px;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.2px;
     }
 
     .composer {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      border: 1px solid rgba(0, 229, 255, 0.40);
-      background: var(--bg);
+      border: 1px solid var(--hairline-hi);
+      border-radius: var(--r-md);
+      background: rgba(4, 8, 18, 0.78);
       padding: 6px;
+      max-width: 100%;
+      transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+    .composer:focus-within {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
     }
     .composer input {
-      flex: 1;
+      flex: 1 1 150px;
+      min-width: 0;
       background: transparent;
       border: 0;
       color: var(--text);
       font-size: 14px;
-      padding: 6px 8px;
+      padding: 8px 10px;
       outline: none;
       font-family: inherit;
     }
-    .composer input::placeholder { color: rgba(143, 183, 199, 0.65); }
+    .composer input::placeholder { color: rgba(142, 178, 196, 0.65); }
+    .composer .btn-primary { flex-shrink: 0; }
+
+    .starter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .starter-btn {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: 7px 10px;
+      min-height: 34px;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), color 140ms var(--ease), background 140ms var(--ease);
+    }
+    .starter-btn:hover {
+      color: var(--ice);
+      border-color: var(--hairline-hi);
+      background: rgba(0, 229, 255, 0.07);
+    }
 
     .quick-grid {
       display: grid;
@@ -247,40 +353,53 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      padding: 12px 4px;
+      justify-content: center;
+      gap: 7px;
+      padding: 13px 6px;
+      min-height: 68px;
       background: var(--surface);
       border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
       color: var(--text);
-      font-size: 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
       cursor: pointer;
+      transition: transform 140ms var(--ease), border-color 150ms var(--ease), background 150ms var(--ease);
     }
-    .quick-tile:hover { border-color: var(--cyan); background: var(--surface-hi); }
-    .quick-tile svg { width: 18px; height: 18px; color: var(--cyan); }
+    .quick-tile:hover { border-color: var(--hairline-hi); background: var(--surface-hi); transform: translateY(-1px); }
+    .quick-tile:active { transform: scale(0.97); }
+    .quick-tile svg { width: 19px; height: 19px; color: var(--cyan); }
 
     .strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 10px 13px;
       background: var(--surface);
       border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
     }
-    .strip-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-    .strip-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .strip-detail { font-size: 10px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .strip-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .strip-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .strip-detail { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .tag {
       font-family: var(--mono);
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 3px 7px;
       border: 1px solid currentColor;
-      background: rgba(255, 255, 255, 0.04);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03);
       white-space: nowrap;
       direction: ltr;
+    }
+    .tag.tag-rtl {
+      direction: rtl;
+      font-family: inherit;
     }
 
     .section-head {
@@ -289,49 +408,92 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .section-head h2 { margin: 0; font-size: 17px; color: var(--ice); }
-    .section-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .section-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ice); letter-spacing: -0.01em; }
+    .section-sub { font-size: 12px; color: var(--text-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
 
     .field-input, .field-textarea, .field-select {
       width: 100%;
-      background: var(--bg);
+      background: rgba(4, 8, 18, 0.78);
       color: var(--text);
       border: 1px solid var(--hairline);
-      padding: 9px 10px;
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 13.5px;
       outline: none;
+      transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
     }
-    .field-input:focus, .field-textarea:focus { border-color: var(--cyan); }
-    .field-textarea { resize: vertical; min-height: 68px; }
+    .field-input:focus, .field-textarea:focus, .field-select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.11);
+    }
+    .field-textarea { resize: vertical; min-height: 76px; }
 
     .chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 7px;
     }
     .chip {
-      font-size: 11px;
-      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      min-height: 36px;
       border: 1px solid var(--hairline);
-      background: var(--surface);
+      border-radius: var(--r-sm);
+      background: rgba(255, 255, 255, 0.02);
       color: var(--text-2);
       cursor: pointer;
+      transition: border-color 140ms var(--ease), background 140ms var(--ease), color 140ms var(--ease);
     }
+    .chip:hover { color: var(--text); border-color: var(--hairline-hi); }
     .chip.active {
       color: var(--ice);
       border-color: var(--cyan);
-      background: rgba(0, 229, 255, 0.16);
+      background: rgba(0, 229, 255, 0.15);
     }
 
     .stack { display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stepper-card {
+      background: rgba(4, 8, 18, 0.72);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stepper-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ice);
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      text-align: center;
+      min-width: 54px;
+    }
+    .sub-divider {
+      height: 1px;
+      background: var(--hairline);
+      margin: 12px 0;
+    }
 
     .step-box {
       border: 1px solid var(--hairline);
-      background: var(--bg);
-      padding: 9px;
+      border-radius: var(--r-md);
+      background: rgba(4, 8, 18, 0.65);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -341,29 +503,30 @@
       text-align: center;
       color: var(--text-2);
       font-size: 13px;
-      padding: 20px 12px;
+      padding: 24px 14px;
     }
 
     .strike { text-decoration: line-through; color: var(--text-2); }
 
     .banner-note {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-2);
-      background: rgba(0, 229, 255, 0.05);
-      border: 1px solid rgba(0, 229, 255, 0.16);
-      padding: 8px 10px;
-      line-height: 1.5;
+      background: rgba(0, 229, 255, 0.04);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      line-height: 1.55;
     }
     .banner-note code { font-family: var(--mono); color: var(--ice); direction: ltr; display: inline-block; }
 
     .toggle {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 8px;
+      font-size: 12.5px;
       cursor: pointer;
     }
-    .toggle input { accent-color: var(--cyan); width: 16px; height: 16px; }
+    .toggle input { accent-color: var(--cyan); width: 17px; height: 17px; cursor: pointer; }
 
     nav.bottom-nav {
       position: fixed;
@@ -371,11 +534,14 @@
       left: 50%;
       transform: translateX(-50%);
       width: 100%;
-      max-width: 720px;
+      max-width: 1160px;
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      background: var(--surface);
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid var(--hairline);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       z-index: 30;
     }
     nav.bottom-nav button {
@@ -383,47 +549,108 @@
       border: 0;
       border-top: 2px solid transparent;
       color: var(--text-2);
-      padding: 9px 2px 10px;
+      padding: 10px 4px 11px;
+      min-height: 58px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       font-family: inherit;
-      font-size: 10px;
+      font-size: 10.5px;
+      font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
+      transition: color 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease);
     }
+    nav.bottom-nav button:hover { color: var(--text); }
     nav.bottom-nav button.active {
       color: var(--ice);
       border-top-color: var(--cyan);
-      background: rgba(0, 229, 255, 0.09);
+      background: rgba(0, 229, 255, 0.08);
+      font-weight: 600;
     }
-    nav.bottom-nav svg { width: 19px; height: 19px; }
+    nav.bottom-nav svg { width: 20px; height: 20px; }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 18, 0.80);
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       display: grid;
       place-items: center;
       padding: 16px;
       z-index: 60;
+      animation: fadeOverlay 140ms var(--ease);
+    }
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     .modal-box {
       width: 100%;
-      max-width: 420px;
-      background: var(--surface-hi);
-      border: 1px solid var(--cyan-muted);
-      padding: 16px;
+      max-width: 440px;
+      background: var(--surface-solid);
+      border: 1px solid var(--hairline-hi);
+      border-radius: var(--r-lg);
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+      animation: sheetPop 170ms var(--ease);
     }
-    .modal-box h3 { margin: 0; color: var(--ice); font-size: 15px; }
-    .label { font-size: 11px; color: var(--text-2); margin-bottom: 3px; display: block; }
+    @keyframes sheetPop {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-grab {
+      display: none;
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 210, 232, 0.3);
+      margin: -4px auto 2px;
+    }
+    .modal-box h3 { margin: 0; color: var(--ice); font-size: 16px; font-weight: 700; }
+    .label { font-size: 11.5px; color: var(--text-2); margin-bottom: 4px; display: block; }
 
-    .mono { font-family: var(--mono); direction: ltr; }
+    #toast-root {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: calc(100% - 32px);
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast-item {
+      background: rgba(10, 22, 42, 0.96);
+      border: 1px solid var(--hairline-hi);
+      border-radius: var(--r-md);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      animation: toastIn 160ms var(--ease);
+    }
+    .toast-item.warn { border-color: rgba(251, 191, 36, 0.6); color: var(--amber); }
+    .toast-item.danger { border-color: rgba(251, 113, 133, 0.6); color: var(--rose); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mono { font-family: var(--mono); direction: ltr; font-variant-numeric: tabular-nums; }
     .c-cyan { color: var(--cyan); }
     .c-ice { color: var(--ice); }
     .c-green { color: var(--green); }
@@ -431,8 +658,190 @@
     .c-rose { color: var(--rose); }
     .c-muted { color: var(--text-2); }
 
-    @media (max-width: 460px) {
+    .brief-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brief-head .row-wrap { flex-shrink: 0; }
+    .brief-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+    .brief-stat {
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      background: rgba(4, 8, 18, 0.66);
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .brief-stat strong {
+      display: block;
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .brief-stat span { font-size: 10.5px; color: var(--text-2); }
+    .brief-text {
+      font-size: 12.5px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: var(--text);
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      background: rgba(4, 8, 18, 0.66);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+    }
+    .source-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .source-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ice);
+      text-decoration: none;
+      border: 1px solid var(--hairline-hi);
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.06);
+      padding: 5px 9px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .source-chip:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.14); }
+    .research-chip {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+      min-height: 36px;
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .research-chip.active {
+      color: #03101c;
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+    .vision-chip {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+      min-height: 36px;
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ice);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+    .vision-chip.has-file {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.14);
+      color: var(--cyan);
+    }
+    .vision-preview {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--hairline-hi);
+      border-radius: var(--r-md);
+      background: rgba(0, 229, 255, 0.05);
+    }
+    .vision-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+    .msg-thumb {
+      max-width: 240px;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    @media (min-width: 860px) {
+      main { padding: 20px 24px 96px; gap: 16px; }
+      header.topbar { padding: 12px 24px; }
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bento-assistant {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+        align-items: start;
+        gap: 16px;
+      }
       .quick-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .modal-backdrop { place-items: end center; padding: 0; }
+      .modal-box {
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        border-bottom: 0;
+        padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+      }
+      .modal-grab { display: block; }
+    }
+
+    @media (max-width: 480px) {
+      .quick-grid { grid-template-columns: repeat(3, 1fr); }
+      .composer {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        gap: 6px;
+      }
+      .composer .research-chip { grid-column: 1; grid-row: 1; padding: 6px 10px; }
+      .composer .vision-chip { grid-column: 2; grid-row: 1; padding: 6px 10px; }
+      .composer input {
+        grid-column: 1 / 4;
+        grid-row: 2;
+        border-top: 1px solid var(--hairline);
+        padding: 9px 6px 4px;
+        width: 100%;
+      }
+      .composer .btn-primary {
+        grid-column: 4;
+        grid-row: 2;
+        align-self: end;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -440,20 +849,23 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-row">
-        <h1>JARVIS</h1>
-        <span class="brand-mode" id="header-mode">// AUTO</span>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>ICY</h1>
       </div>
-      <div class="brand-sub" id="header-sub">JarvisAndroid preview · localStorage</div>
+      <div class="brand-sub" id="header-sub">Icy Android preview · localStorage</div>
     </div>
     <div class="topbar-actions">
-      <button class="btn btn-sm" id="lang-toggle" type="button">EN</button>
+      <button class="btn btn-sm topbar-lang" id="lang-toggle" type="button" aria-label="Switch language">EN</button>
     </div>
   </header>
 
   <main id="app-main"></main>
 
   <nav class="bottom-nav" id="bottom-nav"></nav>
+  <div id="toast-root" aria-live="polite"></div>
   <div id="modal-root"></div>
+  <input id="vision-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+  <input id="offline-model-file-input" type="file" accept=".task,.litertlm,.bin" hidden />
 
   <script>
     (function () {
@@ -471,13 +883,14 @@
         alarm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3L2 6M22 6l-3-3"/></svg>',
         search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
         trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
       };
 
       const I18N = {
         fa: {
           dir: 'rtl',
           langBtn: 'EN',
-          nav: { assistant: 'Jarvis', conversations: 'گفتگو', capabilities: 'کنترل', publish: 'Publish', calendar: 'تقویم', memory: 'حافظه' },
+          nav: { assistant: 'Icy', conversations: 'گفتگو', capabilities: 'کنترل', publish: 'Publish', calendar: 'تقویم', memory: 'حافظه' },
           modes: { OFFLINE: 'آفلاین', AUTO: 'خودکار', ONLINE: 'آنلاین' },
           hudStandby: 'آماده دریافت فرمان — با صدا لمس کنید',
           hudListening: 'در حال شنیدن فرمان صوتی…',
@@ -532,12 +945,80 @@
           fieldTags: 'برچسب‌ها (جداشده با کاما)',
           fieldHours: 'چند ساعت دیگر',
           all: 'همه',
-          previewNotice: 'پیش‌نمایش زنده و سبک مرورگر منطبق با ۶ ماژول ',
+          previewNotice: 'پیش‌نمایش زنده و سبک مرورگر منطبق با ماژول‌های ',
+          researchBtn: 'وب',
+          sourcesTitle: 'منابع وب تأییدشده',
+          saveReminder: '+ یادآور',
+          saveDraft: '+ پیش‌نویس Publish',
+          briefTitle: 'گزارش روزانه هوشمند',
+          briefRem: 'یادآور ۲۴س',
+          briefPub: 'Publish',
+          briefMem: 'حافظه',
+          briefSpeak: 'پخش گزارش',
+          briefAi: 'تحلیل هوشمند',
+          briefLoading: 'در حال آماده‌سازی گزارش هوشمند…',
+          savedNote: 'ثبت شد',
+          visionBtn: 'تصویر',
+          visionRemove: 'حذف',
+          visionHint: 'اختیاری: درباره این تصویر چه استخراج شود؟',
+          visionTooLarge: 'حجم تصویر نباید بیش از ۵ مگابایت باشد.',
+          visionInvalidType: 'فقط فرمت‌های JPEG، PNG و WebP پشتیبانی می‌شوند.',
+          visionOffline: 'تحلیل تصویر در حالت آفلاین غیرفعال است.',
+          saveMemory: '+ حافظه',
+          memExpiry: 'زمان انقضا',
+          memExpNever: 'هرگز',
+          memExp7: '۷ روز',
+          memExp30: '۳۰ روز',
+          memExp90: '۹۰ روز',
+          memExpired: 'منقضی‌شده',
+          memDaysLeft: 'روز مانده',
+          memPurge: 'پاک‌سازی منقضی‌ها',
+          memCompact: 'فشرده‌سازی قدیمی‌ها',
+          memDupTitle: 'حافظه تکراری شناسایی شد',
+          memConfTitle: 'تعارض با حافظه قبلی شناسایی شد',
+          memReplace: 'جایگزینی قبلی',
+          memSaveAnyway: 'ذخیره جداگانه',
+          personaTitle: 'شخصیت، صدا و ساعات سکوت',
+          personaSub: 'لحن پاسخ Gemini، سرعت گفتار و بی‌صدا کردن پاسخ خودکار شبانه',
+          toneLabel: 'لحن دستیار',
+          tones: { CONCISE: 'کوتاه و دقیق', FRIENDLY: 'صمیمی', ANALYTICAL: 'تحلیلی' },
+          ttsRateLabel: 'سرعت صدا (TTS)',
+          testVoice: 'تست صدا',
+          testVoiceSample: 'سلام! من آیسی هستم. سرعت صدای فعلی آماده است.',
+          quietTitle: 'ساعات سکوت خودکار',
+          quietDesc: 'پخش صوتی خودکار پاسخ‌ها در این بازه متوقف می‌شود (پخش دستی همچنان فعال است).',
+          quietActiveNow: 'فعال اکنون',
+          quietStart: 'ساعت شروع',
+          quietEnd: 'ساعت پایان',
+          quietMutedToast: 'پاسخ صوتی خودکار در ساعات سکوت بی‌صدا شد',
+          starters: ['خلاصه برنامه امروز من', 'یک یادآور برای فردا ساعت ۹ بساز', 'آخرین اخبار هوش مصنوعی را جستجو کن'],
+          starterLoaded: 'پیشنهاد در کادر فرمان قرار گرفت',
+          toastSaved: 'ذخیره شد',
+          toastDeleted: 'حذف شد',
+          toastPurged: 'حافظه‌های منقضی پاک‌سازی شدند',
+          toastCompacted: 'حافظه‌های قدیمی فشرده شدند',
+          toastKilled: 'همه مجوزهای موقت فوراً لغو شدند',
+          offlineTitle: 'مدل آفلاین روی دستگاه (LiteRT / MediaPipe)',
+          offlineSub: 'هیچ مدلی داخل APK قرار نمی‌گیرد؛ فقط پس از انتخاب فایل .task یا .litertlm روی گوشی اجرا می‌شود.',
+          offlineEnable: 'فعال‌سازی مدل محلی',
+          offlineProfiles: 'پروفایل‌های پیشنهادی کم‌حجم',
+          offlineImport: 'انتخاب فایل مدل <span dir="ltr">(.task / .litertlm / .bin)</span>',
+          offlineRemove: 'حذف مدل',
+          offlinePreviewNote: 'در پیش‌نمایش مرورگر فقط نام و حجم فایل محلی بررسی می‌شود (هیچ آپلودی انجام نمی‌شود). اجرای واقعی با MediaPipe داخل اپ اندروید انجام می‌شود.',
+          offlineStatusReady: 'آماده',
+          offlineStatusDisabled: 'غیرفعال',
+          offlineStatusMissing: 'مدلی انتخاب نشده',
+          offlineInvalidExt: 'فرمت غیرمجاز. فقط .task، .litertlm یا .bin پذیرفته می‌شود.',
+          offlineTooLarge: 'حجم فایل مدل نباید بیش از ۶ گیگابایت باشد.',
+          offlineImported: 'فایل مدل محلی ثبت شد (بدون آپلود)',
+          offlineRemoved: 'مدل محلی حذف شد',
+          offlineNoFile: 'فایلی انتخاب نشده است',
+          offlineRamLabel: 'حداقل رم',
         },
         en: {
           dir: 'ltr',
           langBtn: 'FA',
-          nav: { assistant: 'Jarvis', conversations: 'Chat', capabilities: 'Control', publish: 'Publish', calendar: 'Calendar', memory: 'Memory' },
+          nav: { assistant: 'Icy', conversations: 'Chat', capabilities: 'Control', publish: 'Publish', calendar: 'Calendar', memory: 'Memory' },
           modes: { OFFLINE: 'Offline', AUTO: 'Auto', ONLINE: 'Online' },
           hudStandby: 'STANDBY — TAP CORE OR SPEAK',
           hudListening: 'LISTENING...',
@@ -592,7 +1073,75 @@
           fieldTags: 'Tags (comma-separated)',
           fieldHours: 'Hours from now',
           all: 'All',
-          previewNotice: 'Lightweight live browser preview mirroring all 6 modules of ',
+          previewNotice: 'Lightweight live browser preview mirroring modules of ',
+          researchBtn: 'Web',
+          sourcesTitle: 'Grounded Web Sources',
+          saveReminder: '+ Reminder',
+          saveDraft: '+ Publish Draft',
+          briefTitle: 'Smart Daily Brief',
+          briefRem: '24h Rem.',
+          briefPub: 'Publish',
+          briefMem: 'Memory',
+          briefSpeak: 'Read Aloud',
+          briefAi: 'Smart Brief',
+          briefLoading: 'Generating smart brief…',
+          savedNote: 'Saved',
+          visionBtn: 'Image',
+          visionRemove: 'Remove',
+          visionHint: 'Optional: what should Icy extract from this image?',
+          visionTooLarge: 'Image must be 5 MB or smaller.',
+          visionInvalidType: 'Only JPEG, PNG, and WebP images are supported.',
+          visionOffline: 'Image analysis is disabled in Offline mode.',
+          saveMemory: '+ Memory',
+          memExpiry: 'Expiration',
+          memExpNever: 'Never',
+          memExp7: '7 days',
+          memExp30: '30 days',
+          memExp90: '90 days',
+          memExpired: 'EXPIRED',
+          memDaysLeft: 'd left',
+          memPurge: 'Purge Expired',
+          memCompact: 'Compact Older',
+          memDupTitle: 'Duplicate Memory Detected',
+          memConfTitle: 'Memory Conflict Detected',
+          memReplace: 'Replace Existing',
+          memSaveAnyway: 'Save Anyway',
+          personaTitle: 'Persona, Voice & Quiet Hours',
+          personaSub: 'Gemini response tone, speech speed, and automatic overnight muting',
+          toneLabel: 'Assistant Tone',
+          tones: { CONCISE: 'Concise', FRIENDLY: 'Friendly', ANALYTICAL: 'Analytical' },
+          ttsRateLabel: 'Speech Speed (TTS)',
+          testVoice: 'Test Voice',
+          testVoiceSample: 'Hello! I am Icy. Your current voice speed is active.',
+          quietTitle: 'Quiet Hours',
+          quietDesc: 'Auto-speaking replies are muted inside this window (manual Play still works).',
+          quietActiveNow: 'ACTIVE NOW',
+          quietStart: 'Start Hour',
+          quietEnd: 'End Hour',
+          quietMutedToast: 'Auto-speech muted during Quiet Hours',
+          starters: ['Summarize my agenda for today', 'Set a reminder for tomorrow at 9am', 'Search the latest AI news'],
+          starterLoaded: 'Prompt starter loaded into composer',
+          toastSaved: 'Saved',
+          toastDeleted: 'Deleted',
+          toastPurged: 'Expired memories purged',
+          toastCompacted: 'Older memories compacted',
+          toastKilled: 'All temporary leases revoked',
+          offlineTitle: 'Offline On-Device Model (LiteRT / MediaPipe)',
+          offlineSub: 'Zero weights bundled in APK; import a .task or .litertlm file on-device when needed.',
+          offlineEnable: 'Enable local model',
+          offlineProfiles: 'Recommended Compact Profiles',
+          offlineImport: 'Select Model File (.task / .litertlm / .bin)',
+          offlineRemove: 'Remove Model',
+          offlinePreviewNote: 'Browser preview validates file extension & size locally only (never uploads weights). Real MediaPipe inference runs natively on Android.',
+          offlineStatusReady: 'READY',
+          offlineStatusDisabled: 'DISABLED',
+          offlineStatusMissing: 'NO MODEL',
+          offlineInvalidExt: 'Unsupported file type. Use .task, .litertlm, or .bin.',
+          offlineTooLarge: 'Model file exceeds the 6 GB safety limit.',
+          offlineImported: 'Local model metadata saved (not uploaded)',
+          offlineRemoved: 'Local model cleared',
+          offlineNoFile: 'No model file imported yet',
+          offlineRamLabel: 'Min RAM',
         },
       };
 
@@ -613,9 +1162,141 @@
         return normalizeDigits(text).toLowerCase().split(/[\s،,.:;!?()\[\]{}"']+/).filter(w => w.length >= 2);
       }
 
-      function rankMemories(query, items) {
+      const MEM_NEGATION_TOKENS = new Set([
+        'not','no','never','dont',"don't",'doesnt',"doesn't",'wont',"won't",'isnt',"isn't",'arent',"aren't",'cant',"can't",
+        'without','stop','avoid','against','dislike','hate','cancel',
+        'نه','نیست','ندارم','ندارد','نداریم','نباید','نمیکنم','نمیخوام','نمیخواهم','نمیتوانم','هرگز','اصلا','اصلاً','مخالف','متنفر','بیزار','بدون','ممنوع',
+      ]);
+      const MEM_POS_PREF = new Set(['prefer','like','love','always','favorite','favourite','use','want','allow','ترجیح','دوست','عاشق','همیشه','محبوب','دارم','باید','میخوام','میخواهم','موافق']);
+      const MEM_NEG_PREF = new Set(['hate','dislike','avoid','never','stop','forbid','ban','reject','متنفر','بیزار','هرگز','نباید','ندارم','مخالف','ممنوع','اجتناب']);
+
+      function isMemoryExpired(m, now = Date.now()) {
+        return typeof m?.expiresAt === 'number' && m.expiresAt > 0 && m.expiresAt <= now;
+      }
+
+      function normalizeMemText(text) {
+        return normalizeDigits(text).toLowerCase().replace(/[.,;:!?()\[\]{}"'،؛؟«»\u200c\-_/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      function extractMemNumbers(text) {
+        return [...new Set((normalizeDigits(text).match(/\d+(?:\.\d+)?/g) || []))];
+      }
+
+      function hasMemNegation(text) {
+        const toks = normalizeDigits(text).toLowerCase().replace(/\u200c/g, '').split(/[\s،,.:;!?()\[\]{}"']+/).filter(Boolean);
+        return toks.some(tk => MEM_NEGATION_TOKENS.has(tk) || (tk.startsWith('نمی') && tk.length >= 5));
+      }
+
+      function memPrefPolarity(text) {
+        const toks = normalizeDigits(text).toLowerCase().replace(/\u200c/g, '').split(/[\s،,.:;!?()\[\]{}"']+/).filter(Boolean);
+        const pos = toks.some(tk => MEM_POS_PREF.has(tk));
+        const neg = toks.some(tk => MEM_NEG_PREF.has(tk));
+        if (neg && !pos) return -1;
+        if (pos && !neg) return 1;
+        return 0;
+      }
+
+      function jaccardSets(a, b) {
+        if (!a.size || !b.size) return 0;
+        let inter = 0;
+        for (const v of a) if (b.has(v)) inter += 1;
+        return inter / (a.size + b.size - inter);
+      }
+
+      function detectMemoryIssues(topic, content, existing, now = Date.now(), excludeId = null) {
+        const normTopic = normalizeMemText(topic);
+        const normContent = normalizeMemText(content);
+        if (!normTopic || !normContent) return [];
+        const newTopicTokens = new Set(tokenize(topic));
+        const newAllTokens = new Set(tokenize(topic + ' ' + content));
+        const newNums = extractMemNumbers(content);
+        const newNeg = hasMemNegation(content);
+        const newPol = memPrefPolarity(content);
+        const issues = [];
+        for (const item of existing) {
+          if (excludeId && item.id === excludeId) continue;
+          if (isMemoryExpired(item, now)) continue;
+          const oldTopic = normalizeMemText(item.topic);
+          const oldContent = normalizeMemText(item.content);
+          const oldTopicTokens = new Set(tokenize(item.topic));
+          const oldAllTokens = new Set(tokenize(item.topic + ' ' + item.content));
+          const allOverlap = jaccardSets(newAllTokens, oldAllTokens);
+          const topicOverlap = jaccardSets(newTopicTokens, oldTopicTokens);
+          const related = normTopic === oldTopic || topicOverlap >= 0.40 || allOverlap >= 0.35;
+          if (related) {
+            const oldNums = extractMemNumbers(item.content);
+            const numConflict = newNums.length > 0 && oldNums.length > 0 && (newNums.length !== oldNums.length || newNums.some(n => !oldNums.includes(n)));
+            const negConflict = newNeg !== hasMemNegation(item.content);
+            const oldPol = memPrefPolarity(item.content);
+            const polConflict = newPol !== 0 && oldPol !== 0 && newPol !== oldPol;
+            if (numConflict) {
+              issues.push({
+                type: 'CONFLICT',
+                existingItem: item,
+                reasonEn: `Different numeric value vs "${item.topic}" (${oldNums.join(',')} vs ${newNums.join(',')}).`,
+                reasonFa: `تفاوت مقدار عددی با «${item.topic}» (${oldNums.join('،')} در برابر ${newNums.join('،')}).`,
+              });
+              continue;
+            } else if (negConflict || polConflict) {
+              issues.push({
+                type: 'CONFLICT',
+                existingItem: item,
+                reasonEn: `Possible contradiction with "${item.topic}".`,
+                reasonFa: `احتمال تعارض معنایی با «${item.topic}».`,
+              });
+              continue;
+            }
+          }
+          if (normContent === oldContent || (newAllTokens.size >= 2 && oldAllTokens.size >= 2 && allOverlap >= 0.72)) {
+            issues.push({
+              type: 'DUPLICATE',
+              existingItem: item,
+              reasonEn: `Very similar to existing memory "${item.topic}".`,
+              reasonFa: `بسیار مشابه حافظه موجود «${item.topic}» است.`,
+            });
+          }
+        }
+        return issues.sort((a, b) => (a.type === 'CONFLICT' ? -1 : 1) - (b.type === 'CONFLICT' ? -1 : 1));
+      }
+
+      function buildLocalCompactionSummary(items, now = Date.now(), maxItems = 5, isFa = true) {
+        const candidates = items
+          .filter(m => !isMemoryExpired(m, now) && !m.topic.startsWith('[Compacted]') && !m.topic.startsWith('[فشرده]'))
+          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))
+          .slice(0, Math.max(2, maxItems));
+        if (candidates.length < 2) return null;
+        const lines = candidates.map(m => {
+          const raw = String(m.content || '').replace(/\n/g, ' ').trim();
+          const snip = raw.length > 90 ? raw.slice(0, 87).trimEnd() + '…' : raw;
+          return `• ${String(m.topic || '').trim()}: ${snip}`;
+        });
+        const kwSet = [];
+        for (const m of candidates) {
+          for (const k of [...(m.keywords || []), ...tokenize(m.topic)]) {
+            const clean = String(k || '').trim().toLowerCase();
+            if (clean.length >= 2 && !kwSet.includes(clean)) kwSet.push(clean);
+            if (kwSet.length >= 10) break;
+          }
+        }
+        return {
+          summaryItem: {
+            id: uid('mem-cmp'),
+            layer: 'LONG_TERM',
+            topic: isFa ? `[فشرده] خلاصه ${candidates.length} حافظه قدیمی` : `[Compacted] Summary of ${candidates.length} older memories`,
+            content: lines.join('\n'),
+            keywords: kwSet,
+            consentGranted: candidates.every(m => m.consentGranted),
+            createdAt: now,
+            updatedAt: now,
+            expiresAt: null,
+          },
+          sourceIds: candidates.map(m => m.id),
+        };
+      }
+
+      function rankMemories(query, items, now = Date.now()) {
         const qTerms = [...new Set(tokenize(query))];
-        const eligible = items.filter(m => m.consentGranted);
+        const eligible = items.filter(m => m.consentGranted && !isMemoryExpired(m, now));
         if (!qTerms.length || !eligible.length) return [];
         const docs = eligible.map(item => ({ item, tokens: tokenize(item.topic + ' ' + item.topic + ' ' + item.content + ' ' + (item.keywords || []).join(' ')) }));
         const N = docs.length;
@@ -640,6 +1321,98 @@
           .map(x => x.item);
       }
 
+      const ALLOWED_TTS_RATES = [0.85, 1.0, 1.15, 1.3];
+      const ASSISTANT_TONES = ['CONCISE', 'FRIENDLY', 'ANALYTICAL'];
+
+      function clampTtsRate(rate) {
+        const n = Number(rate);
+        if (!Number.isFinite(n)) return 1.0;
+        let best = 1.0;
+        let minDiff = Infinity;
+        for (const r of ALLOWED_TTS_RATES) {
+          const d = Math.abs(r - n);
+          if (d < minDiff) { minDiff = d; best = r; }
+        }
+        return best;
+      }
+
+      function normalizeHour(h) {
+        const n = Math.trunc(Number(h) || 0);
+        return ((n % 24) + 24) % 24;
+      }
+
+      function isWithinQuietHours(enabled, startHour, endHour, hourOfDay) {
+        if (!enabled) return false;
+        const s = normalizeHour(startHour);
+        const e = normalizeHour(endHour);
+        const h = normalizeHour(hourOfDay);
+        if (s === e) return true;
+        return s < e ? (h >= s && h < e) : (h >= s || h < e);
+      }
+
+      function formatHourLabel(h) {
+        return String(normalizeHour(h)).padStart(2, '0') + ':00';
+      }
+
+      function showToast(message, variant = 'info') {
+        const root = document.getElementById('toast-root');
+        if (!root || !message) return;
+        root.innerHTML = '';
+        const el = document.createElement('div');
+        el.className = 'toast-item' + (variant === 'warn' ? ' warn' : variant === 'danger' ? ' danger' : '');
+        el.textContent = String(message);
+        root.appendChild(el);
+        setTimeout(() => {
+          if (!el.parentNode) return;
+          el.style.transition = 'opacity 160ms ease, transform 160ms ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 180);
+        }, 2300);
+      }
+
+      const ALLOWED_MODEL_EXTENSIONS = ['task', 'litertlm', 'bin'];
+      const MAX_MODEL_BYTES = 6 * 1024 * 1024 * 1024;
+      const OFFLINE_MODEL_PROFILES = [
+        { id: 'gemma3_1b_int4', label: 'Gemma 3 1B (INT4)', approxMb: 550, minRamGb: 4, ext: 'task' },
+        { id: 'qwen25_1_5b_int4', label: 'Qwen 2.5 1.5B (INT4)', approxMb: 950, minRamGb: 6, ext: 'task' },
+        { id: 'gemma3n_e2b_litert', label: 'Gemma 3n E2B (LiteRT)', approxMb: 1450, minRamGb: 8, ext: 'litertlm' },
+      ];
+
+      function isSafeModelName(fileName) {
+        const s = String(fileName || '').trim();
+        if (!s || s.length > 160) return false;
+        if (s.includes('/') || s.includes('\\') || s.includes('..') || s.includes('\0')) return false;
+        return true;
+      }
+
+      function isSupportedModelFile(fileName) {
+        if (!isSafeModelName(fileName)) return false;
+        const lower = String(fileName).trim().toLowerCase();
+        const dot = lower.lastIndexOf('.');
+        if (dot <= 0) return false;
+        const ext = lower.slice(dot + 1);
+        return ALLOWED_MODEL_EXTENSIONS.includes(ext);
+      }
+
+      function formatBytesCompact(bytes) {
+        const b = Number(bytes) || 0;
+        if (b <= 0) return '0 B';
+        if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        if (b >= 1024 * 1024) return Math.round(b / (1024 * 1024)) + ' MB';
+        if (b >= 1024) return Math.round(b / 1024) + ' KB';
+        return b + ' B';
+      }
+
+      function evaluateOfflineReadiness(cfg) {
+        const enabled = Boolean(cfg?.enabled);
+        const name = String(cfg?.modelName || '').trim();
+        const size = Number(cfg?.modelSizeBytes) || 0;
+        if (!enabled) return 'DISABLED';
+        if (!name || size <= 0 || size > MAX_MODEL_BYTES || !isSupportedModelFile(name)) return 'MISSING';
+        return 'READY';
+      }
+
       function defaultState() {
         const leases = {};
         for (const p of SENSITIVE_PERMS) leases[p] = { permission: p, expiresAt: null, killedManually: false };
@@ -647,6 +1420,15 @@
           locale: 'fa',
           route: 'assistant',
           routerMode: 'AUTO',
+          assistantTone: 'CONCISE',
+          ttsSpeechRate: 1.0,
+          quietHoursEnabled: false,
+          quietStartHour: 23,
+          quietEndHour: 7,
+          offlineModelEnabled: true,
+          offlineModelProfileId: 'qwen25_1_5b_int4',
+          offlineModelName: '',
+          offlineModelSizeBytes: 0,
           l2AutoConfirm: false,
           memories: [],
           contents: [],
@@ -673,12 +1455,25 @@
 
       let state = loadState();
       let hudState = 'IDLE'; // IDLE | LISTENING | THINKING | SPEAKING
-      let serverStatus = { kotlinFiles: 42, version: '0.2.0' };
+      let serverStatus = { kotlinFiles: 49, version: '0.4.0', geminiConfigured: false, defaultModel: 'gemini-helium', routes: ['assistant', 'conversations', 'capabilities', 'publish', 'calendar', 'memory', 'settings'] };
+      let isSending = false;
       let memSearch = '';
       let memLayer = 'ALL';
       let pubSearch = '';
       let pubFilter = 'ACTIVE';
       let recognition = null;
+      let audioCtx = null;
+      let micStream = null;
+      let micAnalyser = null;
+      let micData = null;
+      let liveRms = 0;
+      let lastVoiceTurn = false;
+      let researchMode = false;
+      let pendingImage = null;
+      let visionError = '';
+      let dailyBriefText = '';
+      let dailyBriefError = '';
+      let dailyBriefLoading = false;
       let hudRaf = null;
       let hudStartTime = performance.now();
 
@@ -771,57 +1566,391 @@
         return state.locale === 'fa' ? 'مرحله محلی بررسی شد' : 'Local step verified';
       }
 
-      function submitGoal(rawText) {
+      function maxRisk(a, b) {
+        const order = { L0: 0, L1: 1, L2: 2, L3: 3, L4: 4 };
+        return (order[a] ?? 0) >= (order[b] ?? 0) ? a : b;
+      }
+
+      function applyAuthoritativeRisk(rawStep) {
+        const classified = classifySegment(rawStep.title || '');
+        let actionId = rawStep.actionId || classified.actionId;
+        let risk = maxRisk(rawStep.riskLevel || rawStep.risk || 'L0', classified.risk);
+        if (actionId === 'schedule_publish') risk = maxRisk(risk, 'L3');
+        if (actionId === 'payment_action') risk = 'L4';
+        if (actionId === 'create_reminder' || actionId === 'save_memory') risk = maxRisk(risk, 'L2');
+        const requiresConfirmation = risk === 'L3' || risk === 'L4' || (risk === 'L2' && !state.l2AutoConfirm);
+        return { actionId, risk, requiresConfirmation };
+      }
+
+      function isResearchPrompt(text) {
+        return /پیدا کن|تحقیق|جستجو|سرچ|آخرین|اخبار|مقایسه|قیمت|\bsearch\b|\blatest\b|\bresearch\b|\bcompare\b|\bnews\b/i.test(text);
+      }
+
+      function safeHttpUrl(raw) {
+        try {
+          const u = new URL(String(raw || ''));
+          return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : null;
+        } catch { return null; }
+      }
+
+      function getGreeting() {
+        const h = new Date().getHours();
+        if (state.locale === 'fa') {
+          if (h < 12) return 'صبح‌به‌خیر';
+          if (h < 17) return 'ظهر به‌خیر';
+          if (h < 21) return 'عصر‌به‌خیر';
+          return 'شب‌به‌خیر';
+        }
+        if (h < 12) return 'Good morning';
+        if (h < 17) return 'Good afternoon';
+        return 'Good evening';
+      }
+
+      function computeDailyBriefStats() {
+        const now = Date.now();
+        const horizon = now + 24 * 3600000;
+        const dueReminders = state.reminders.filter(r => !r.completed && r.triggerAt <= horizon);
+        const upcomingSchedules = state.schedules.filter(s => s.scheduledAt >= now - 3600000 && s.scheduledAt <= now + 72 * 3600000);
+        const consentedMemories = state.memories.filter(m => m.consentGranted && !isMemoryExpired(m, now));
+        return { dueReminders, upcomingSchedules, consentedMemories };
+      }
+
+      async function generateSmartBrief() {
+        if (dailyBriefLoading) return;
+        const { dueReminders, upcomingSchedules, consentedMemories } = computeDailyBriefStats();
+        dailyBriefError = '';
+        if (state.routerMode === 'OFFLINE') {
+          dailyBriefText = state.locale === 'fa'
+            ? `• ${dueReminders.length} یادآور در ۲۴ ساعت آینده\n• ${upcomingSchedules.length} انتشار زمان‌بندی‌شده نزدیک\n• ${consentedMemories.length} حافظه مجاز در دستگاه (حالت آفلاین)`
+            : `• ${dueReminders.length} reminder(s) due in next 24h\n• ${upcomingSchedules.length} upcoming Publish schedule(s)\n• ${consentedMemories.length} consented local memory item(s) (Offline)`;
+          render();
+          return;
+        }
+        dailyBriefLoading = true;
+        render();
+        try {
+          const titleById = {};
+          state.contents.forEach(c => { titleById[c.id] = c.title; });
+          const res = await fetch('/api/gemini/brief', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: state.routerMode,
+              locale: state.locale,
+              tone: ASSISTANT_TONES.includes(state.assistantTone) ? state.assistantTone : 'CONCISE',
+              reminders: dueReminders.map(r => r.title),
+              schedules: upcomingSchedules.map(s => `${titleById[s.contentId] || s.contentId} (${s.platform})`),
+              memories: consentedMemories.slice(0, 5).map(m => `${m.topic}: ${m.content}`),
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            dailyBriefError = data?.error || `HTTP ${res.status}`;
+            return;
+          }
+          dailyBriefText = data.brief || '';
+          emitActivity('Smart Daily Brief', 'L0', 'VERIFIED', data.model || 'gemini-helium');
+        } catch (err) {
+          dailyBriefError = err?.message || 'Network error';
+        } finally {
+          dailyBriefLoading = false;
+          render();
+        }
+      }
+
+      async function submitGoal(rawText, opts = {}) {
         const text = rawText.trim();
-        if (!text) return;
+        const attached = pendingImage;
+        if ((!text && !attached) || isSending) return;
+        const fromVoice = Boolean(opts.fromVoice);
+        const wantResearch = !attached && Boolean(researchMode || isResearchPrompt(text));
         stopSpeaking();
         const now = Date.now();
-        const userMsg = { id: uid('u'), role: 'user', text, ts: now };
+        const displayUserText = text || (state.locale === 'fa' ? 'تحلیل تصویر پیوست‌شده' : 'Analyze attached image');
+        const userMsg = {
+          id: uid('u'),
+          role: 'user',
+          text: displayUserText,
+          imageThumb: attached ? (attached.thumbUrl || null) : null,
+          ts: now,
+        };
         state.messages.push(userMsg);
+        pendingImage = null;
+        visionError = '';
 
-        const memHits = rankMemories(text, state.memories).slice(0, 3);
-        const parts = text.split(/\s+(?:بعد|سپس|و بعد|و سپس|then|and then)\s+/i).map(s => s.trim()).filter(Boolean);
-        const segments = parts.length ? parts : [text];
+        const memHits = rankMemories(displayUserText, state.memories).slice(0, 3);
+        const memPayload = memHits.map(m => ({ topic: m.topic, content: m.content }));
+        const memTopics = memHits.map(m => m.topic);
 
-        const steps = segments.map((seg, idx) => {
-          const { actionId, risk } = classifySegment(seg);
-          const needsConfirm = risk === 'L3' || risk === 'L4' || (risk === 'L2' && !state.l2AutoConfirm);
-          return {
-            id: uid('stp'),
-            order: idx + 1,
-            title: seg,
-            actionId,
-            risk,
-            requiresConfirmation: needsConfirm,
-            status: 'PENDING',
-            note: '',
-          };
-        });
-
-        let waiting = false;
-        for (const step of steps) {
-          if (step.requiresConfirmation) {
-            step.status = 'WAITING_APPROVAL';
-            waiting = true;
-            emitActivity(step.title, step.risk, 'WAITING_APPROVAL', state.locale === 'fa' ? 'منتظر تأیید صریح کاربر' : 'Awaiting explicit approval');
-            break;
-          } else {
-            step.note = executeStepEffect(step);
-            step.status = 'VERIFIED';
-          }
+        if (attached && state.routerMode === 'OFFLINE') {
+          state.messages.push({
+            id: uid('a'),
+            role: 'assistant',
+            text: t().visionOffline,
+            routeLabel: 'OFFLINE BLOCKED',
+            isError: true,
+            steps: [],
+            memTopics: [],
+            ts: Date.now(),
+          });
+          emitActivity('Vision Blocked (Offline)', 'L0', 'BLOCKED', 'OFFLINE mode');
+          state.route = 'conversations';
+          hudState = 'IDLE';
+          save();
+          render();
+          return;
         }
 
-        const routeLabel = state.routerMode === 'OFFLINE' ? 'Local Rule Engine (Offline)' : 'Local Rule Engine (' + state.routerMode + ')';
-        const replyText = state.locale === 'fa'
-          ? (waiting ? `برنامه ${steps.length} مرحله‌ای آماده شد. مراحل حساس منتظر تأیید صریح شما هستند.` : `برنامه ${steps.length} مرحله‌ای با مسیر «${routeLabel}» اجرا و بررسی شد.`)
-          : (waiting ? `Prepared ${steps.length}-step pipeline. Sensitive steps paused for explicit approval.` : `Executed ${steps.length}-step pipeline via ${routeLabel}.`);
+        if (attached) {
+          isSending = true;
+          hudState = 'THINKING';
+          state.route = 'conversations';
+          const pendingId = uid('a');
+          state.messages.push({
+            id: pendingId,
+            role: 'assistant',
+            text: state.locale === 'fa' ? 'در حال تحلیل تصویر با Gemini Vision…' : 'Analyzing image with Gemini Vision…',
+            routeLabel: 'VISION · ' + (serverStatus.defaultModel || 'gemini-helium'),
+            pending: true,
+            steps: [],
+            memTopics,
+            ts: Date.now(),
+          });
+          save();
+          render();
 
-        if (!waiting) emitActivity(`Pipeline (${steps.length})`, 'L0', 'VERIFIED', routeLabel);
-        state.messages.push({ id: uid('a'), role: 'assistant', text: replyText, routeLabel, steps, memTopics: memHits.map(m => m.topic), ts: Date.now() });
+          try {
+            const res = await fetch('/api/gemini/vision', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                imageBase64: attached.base64,
+                mimeType: attached.mimeType,
+                prompt: text,
+                mode: state.routerMode,
+                locale: state.locale,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            const idx = state.messages.findIndex(m => m.id === pendingId);
+            if (!res.ok) {
+              const errMsg = data?.error || `HTTP ${res.status}: Vision request failed.`;
+              if (idx >= 0) {
+                state.messages[idx] = { id: pendingId, role: 'assistant', text: errMsg, routeLabel: 'VISION ERROR', isError: true, steps: [], memTopics, ts: Date.now() };
+              }
+              emitActivity('Gemini Vision Error', 'L0', 'BLOCKED', errMsg.slice(0, 80));
+            } else {
+              const routeLabel = 'VISION · ' + (data.model || 'gemini-helium');
+              if (idx >= 0) {
+                state.messages[idx] = {
+                  id: pendingId,
+                  role: 'assistant',
+                  text: data.reply || '',
+                  suggestedTitle: data.suggestedTitle || '',
+                  suggestedKind: data.suggestedKind || 'info',
+                  isVision: true,
+                  routeLabel,
+                  steps: [],
+                  memTopics,
+                  ts: Date.now(),
+                };
+              }
+              emitActivity(routeLabel, 'L0', 'VERIFIED', data.suggestedKind || 'info');
+              if (fromVoice && data.reply) speakText(data.reply, true);
+            }
+          } catch (err) {
+            const errMsg = err?.message || 'Network error calling Gemini Vision.';
+            const idx = state.messages.findIndex(m => m.id === pendingId);
+            if (idx >= 0) {
+              state.messages[idx] = { id: pendingId, role: 'assistant', text: errMsg, routeLabel: 'ERROR', isError: true, steps: [], memTopics, ts: Date.now() };
+            }
+          } finally {
+            isSending = false;
+            hudState = 'IDLE';
+            save();
+            render();
+          }
+          return;
+        }
+
+        if (state.routerMode === 'OFFLINE') {
+          const parts = text.split(/\s+(?:بعد|سپس|و بعد|و سپس|then|and then)\s+/i).map(s => s.trim()).filter(Boolean);
+          const segments = parts.length ? parts : [text];
+          const steps = segments.map((seg, idx) => {
+            const auth = applyAuthoritativeRisk({ title: seg });
+            return { id: uid('stp'), order: idx + 1, title: seg, actionId: auth.actionId, risk: auth.risk, requiresConfirmation: auth.requiresConfirmation, status: 'PENDING', note: '' };
+          });
+
+          let waiting = false;
+          for (const step of steps) {
+            if (step.requiresConfirmation) {
+              step.status = 'WAITING_APPROVAL';
+              waiting = true;
+              emitActivity(step.title, step.risk, 'WAITING_APPROVAL', state.locale === 'fa' ? 'منتظر تأیید صریح کاربر' : 'Awaiting explicit approval');
+              break;
+            } else {
+              step.note = executeStepEffect(step);
+              step.status = 'VERIFIED';
+            }
+          }
+
+          const routeLabel = 'Local Rule Engine (Offline)';
+          const replyText = state.locale === 'fa'
+            ? (waiting ? `برنامه ${steps.length} مرحله‌ای آماده شد. مراحل حساس منتظر تأیید صریح شما هستند.` : `برنامه ${steps.length} مرحله‌ای با مسیر «${routeLabel}» اجرا و بررسی شد.`)
+            : (waiting ? `Prepared ${steps.length}-step pipeline. Sensitive steps paused for explicit approval.` : `Executed ${steps.length}-step pipeline via ${routeLabel}.`);
+
+          if (!waiting) emitActivity(`Pipeline (${steps.length})`, 'L0', 'VERIFIED', routeLabel);
+          state.messages.push({ id: uid('a'), role: 'assistant', text: replyText, routeLabel, steps, memTopics, ts: Date.now() });
+          state.route = 'conversations';
+          hudState = 'IDLE';
+          save();
+          render();
+          if (fromVoice) speakText(replyText, true);
+          return;
+        }
+
+        // AUTO or ONLINE: route to /api/gemini/research (Google Search grounding) or /api/gemini/chat
+        isSending = true;
+        hudState = 'THINKING';
         state.route = 'conversations';
-        hudState = 'IDLE';
+        const pendingId = uid('a');
+        state.messages.push({
+          id: pendingId,
+          role: 'assistant',
+          text: wantResearch
+            ? (state.locale === 'fa' ? 'در حال جستجوی زنده وب با Gemini…' : 'Searching live web with Gemini…')
+            : (state.locale === 'fa' ? 'در حال دریافت پاسخ از Gemini…' : 'Waiting for Gemini response…'),
+          routeLabel: wantResearch ? 'Google Search · Gemini' : (serverStatus.defaultModel || 'gemini-helium'),
+          pending: true,
+          steps: [],
+          memTopics,
+          ts: Date.now(),
+        });
         save();
         render();
+
+        try {
+          const endpoint = wantResearch ? '/api/gemini/research' : '/api/gemini/chat';
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: text,
+              mode: state.routerMode,
+              locale: state.locale,
+              tone: ASSISTANT_TONES.includes(state.assistantTone) ? state.assistantTone : 'CONCISE',
+              memories: memPayload,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const errMsg = data?.error || `HTTP ${res.status}: Gemini request failed.`;
+            const idx = state.messages.findIndex(m => m.id === pendingId);
+            if (idx >= 0) {
+              state.messages[idx] = {
+                id: pendingId,
+                role: 'assistant',
+                text: errMsg,
+                routeLabel: 'ERROR',
+                isError: true,
+                steps: [],
+                memTopics,
+                ts: Date.now(),
+              };
+            }
+            emitActivity('Gemini API Error', 'L0', 'BLOCKED', errMsg.slice(0, 80));
+            return;
+          }
+
+          if (wantResearch) {
+            const sources = Array.isArray(data.sources)
+              ? data.sources.map(s => ({ url: safeHttpUrl(s.url), title: String(s.title || '') })).filter(s => s.url)
+              : [];
+            const routeLabel = sources.length ? 'GROUNDED · ' + (data.model || 'gemini-helium') : (data.model || 'gemini-helium');
+            emitActivity(routeLabel, 'L0', 'VERIFIED', `${sources.length} source(s)`);
+            const idx = state.messages.findIndex(m => m.id === pendingId);
+            if (idx >= 0) {
+              state.messages[idx] = {
+                id: pendingId,
+                role: 'assistant',
+                text: data.reply || '',
+                routeLabel,
+                sources,
+                groundingStatus: data.groundingStatus || 'UNGROUNDED_EXPLANATION',
+                isResearch: true,
+                steps: [],
+                memTopics,
+                ts: Date.now(),
+              };
+            }
+            if (fromVoice && data.reply) speakText(data.reply, true);
+            return;
+          }
+
+          const rawSteps = Array.isArray(data.steps) ? data.steps : [];
+          const steps = rawSteps.map((s, idx) => {
+            const auth = applyAuthoritativeRisk({ title: s.title, actionId: s.actionId, riskLevel: s.riskLevel });
+            return {
+              id: uid('stp'),
+              order: idx + 1,
+              title: String(s.title || '').slice(0, 160),
+              actionId: auth.actionId,
+              risk: auth.risk,
+              requiresConfirmation: auth.requiresConfirmation,
+              status: 'PENDING',
+              note: '',
+            };
+          });
+
+          let waiting = false;
+          for (const step of steps) {
+            if (step.requiresConfirmation) {
+              step.status = 'WAITING_APPROVAL';
+              waiting = true;
+              emitActivity(step.title, step.risk, 'WAITING_APPROVAL', state.locale === 'fa' ? 'منتظر تأیید صریح کاربر' : 'Awaiting explicit approval');
+              break;
+            } else {
+              step.note = executeStepEffect(step);
+              step.status = 'VERIFIED';
+            }
+          }
+
+          const routeLabel = data.model || serverStatus.defaultModel || 'gemini-helium';
+          if (!waiting) emitActivity(routeLabel, 'L0', 'VERIFIED', steps.length ? `${steps.length} step(s)` : 'Direct reply');
+          const idx = state.messages.findIndex(m => m.id === pendingId);
+          if (idx >= 0) {
+            state.messages[idx] = {
+              id: pendingId,
+              role: 'assistant',
+              text: data.reply || '',
+              routeLabel,
+              steps,
+              memTopics,
+              ts: Date.now(),
+            };
+          }
+          if (fromVoice && data.reply) speakText(data.reply, true);
+        } catch (err) {
+          const errMsg = (state.locale === 'fa' ? 'خطای اتصال به سرور: ' : 'Network error: ') + (err?.message || 'Unknown error');
+          const idx = state.messages.findIndex(m => m.id === pendingId);
+          if (idx >= 0) {
+            state.messages[idx] = {
+              id: pendingId,
+              role: 'assistant',
+              text: errMsg,
+              routeLabel: 'NETWORK_ERROR',
+              isError: true,
+              steps: [],
+              memTopics,
+              ts: Date.now(),
+            };
+          }
+        } finally {
+          isSending = false;
+          hudState = 'IDLE';
+          save();
+          render();
+        }
       }
 
       function approveStep(msgId, stepId) {
@@ -871,11 +2000,16 @@
         render();
       }
 
-      function speakText(text) {
+      function speakText(text, isAuto = false) {
+        if (isAuto && isWithinQuietHours(state.quietHoursEnabled, state.quietStartHour, state.quietEndHour, new Date().getHours())) {
+          showToast(t().quietMutedToast, 'warn');
+          return;
+        }
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = state.locale === 'fa' ? 'fa-IR' : 'en-US';
+        u.rate = clampTtsRate(state.ttsSpeechRate);
         u.onstart = () => { hudState = 'SPEAKING'; };
         u.onend = () => { hudState = 'IDLE'; };
         window.speechSynthesis.speak(u);
@@ -886,16 +2020,67 @@
         if (hudState === 'SPEAKING') hudState = 'IDLE';
       }
 
+      async function startMicLevel() {
+        if (!navigator.mediaDevices?.getUserMedia) return;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (hudState !== 'LISTENING') {
+            stream.getTracks().forEach(tr => tr.stop());
+            return;
+          }
+          micStream = stream;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          audioCtx = new AudioCtx();
+          const source = audioCtx.createMediaStreamSource(micStream);
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 256;
+          source.connect(micAnalyser);
+          micData = new Uint8Array(micAnalyser.frequencyBinCount);
+        } catch {
+          stopMicLevel();
+        }
+      }
+
+      function stopMicLevel() {
+        liveRms = 0;
+        if (micStream) {
+          micStream.getTracks().forEach(tr => tr.stop());
+          micStream = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch {}
+          audioCtx = null;
+        }
+        micAnalyser = null;
+        micData = null;
+      }
+
+      function sampleMicRms() {
+        if (!micAnalyser || !micData) return 0;
+        micAnalyser.getByteTimeDomainData(micData);
+        let sum = 0;
+        for (let i = 0; i < micData.length; i++) {
+          const v = (micData[i] - 128) / 128;
+          sum += v * v;
+        }
+        return Math.min(1, Math.sqrt(sum / micData.length) * 3.8);
+      }
+
       function toggleVoice() {
+        // Instant Barge-in: stop speaking immediately when user taps mic
         stopSpeaking();
         if (hudState === 'LISTENING') {
           hudState = 'IDLE';
+          stopMicLevel();
           if (recognition) { try { recognition.stop(); } catch {} }
           render();
           return;
         }
         hudState = 'LISTENING';
+        lastVoiceTurn = true;
         render();
+        startMicLevel();
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRec && state.routerMode !== 'OFFLINE') {
           try {
@@ -904,14 +2089,16 @@
             recognition.interimResults = false;
             recognition.onresult = (e) => {
               const transcript = e.results?.[0]?.[0]?.transcript || '';
+              stopMicLevel();
               hudState = 'IDLE';
-              if (transcript) submitGoal(transcript);
+              if (transcript) submitGoal(transcript, { fromVoice: true });
               else render();
             };
-            recognition.onerror = () => { hudState = 'IDLE'; render(); };
-            recognition.onend = () => { if (hudState === 'LISTENING') { hudState = 'IDLE'; render(); } };
+            recognition.onerror = () => { stopMicLevel(); hudState = 'IDLE'; render(); };
+            recognition.onend = () => { if (hudState === 'LISTENING') { stopMicLevel(); hudState = 'IDLE'; render(); } };
             recognition.start();
           } catch {
+            stopMicLevel();
             hudState = 'IDLE';
             render();
           }
@@ -923,7 +2110,7 @@
         if (!canvas) { hudRaf = null; return; }
         const ctx = canvas.getContext('2d');
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const cssSize = 280;
+        const cssSize = 268;
         if (canvas.width !== cssSize * dpr) {
           canvas.width = cssSize * dpr;
           canvas.height = cssSize * dpr;
@@ -975,9 +2162,16 @@
         }
         ctx.restore();
 
-        // 56 radial wave bars
+        // 56 radial wave bars reactive to real microphone RMS when listening
+        if (hudState === 'LISTENING') {
+          const sampled = sampleMicRms();
+          liveRms = liveRms * 0.72 + sampled * 0.28;
+        } else {
+          liveRms *= 0.85;
+        }
         const waveBase = maxR * 0.70;
-        const amp = maxR * (hudState === 'LISTENING' ? 0.11 : hudState === 'SPEAKING' ? 0.095 : 0.038);
+        const baseAmp = hudState === 'LISTENING' ? (0.075 + liveRms * 0.14) : hudState === 'SPEAKING' ? 0.095 : 0.038;
+        const amp = maxR * baseAmp;
         ctx.lineCap = 'round';
         ctx.lineWidth = 1.8;
         for (let i = 0; i < 56; i++) {
@@ -1066,7 +2260,7 @@
 
       function openModal(html, onBind) {
         const root = document.getElementById('modal-root');
-        root.innerHTML = `<div class="modal-backdrop" id="modal-bg"><div class="modal-box">${html}</div></div>`;
+        root.innerHTML = `<div class="modal-backdrop" id="modal-bg"><div class="modal-box"><div class="modal-grab" aria-hidden="true"></div>${html}</div></div>`;
         document.getElementById('modal-bg').addEventListener('click', e => {
           if (e.target.id === 'modal-bg') closeModal();
         });
@@ -1077,37 +2271,85 @@
         document.getElementById('modal-root').innerHTML = '';
       }
 
+      function renderDailyBriefCard() {
+        const tr = t();
+        const { dueReminders, upcomingSchedules, consentedMemories } = computeDailyBriefStats();
+        const spokenSummary = dailyBriefText || (
+          state.locale === 'fa'
+            ? `${getGreeting()}. ${dueReminders.length} یادآور در ۲۴ ساعت آینده، ${upcomingSchedules.length} انتشار زمان‌بندی‌شده و ${consentedMemories.length} حافظه مجاز دارید.`
+            : `${getGreeting()}. You have ${dueReminders.length} reminder(s) due in 24 hours, ${upcomingSchedules.length} upcoming Publish schedule(s), and ${consentedMemories.length} consented memories.`
+        );
+        return `
+          <section class="panel">
+            <div class="brief-head">
+              <div style="min-width:0">
+                <div class="c-ice" style="font-size:13px;font-weight:700">${escapeHtml(getGreeting())} · ${escapeHtml(tr.briefTitle)}</div>
+                <div class="mono c-muted" style="font-size:10px;margin-top:2px">${escapeHtml(new Date().toLocaleDateString(state.locale === 'fa' ? 'fa-IR' : 'en-US', { dateStyle: 'medium' }))}</div>
+              </div>
+              <div class="row-wrap">
+                <button class="btn btn-sm" id="brief-speak" data-brief-speak="${escapeHtml(spokenSummary)}">${tr.briefSpeak}</button>
+                <button class="btn btn-primary btn-sm" id="brief-ai-btn" ${dailyBriefLoading ? 'disabled' : ''}>${dailyBriefLoading ? '…' : tr.briefAi}</button>
+              </div>
+            </div>
+            <div class="brief-stats">
+              <div class="brief-stat"><strong>${dueReminders.length}</strong><span>${tr.briefRem}</span></div>
+              <div class="brief-stat"><strong>${upcomingSchedules.length}</strong><span>${tr.briefPub}</span></div>
+              <div class="brief-stat"><strong>${consentedMemories.length}</strong><span>${tr.briefMem}</span></div>
+            </div>
+            ${dailyBriefLoading ? `<div class="brief-text c-muted">${escapeHtml(tr.briefLoading)}</div>` : ''}
+            ${dailyBriefError ? `<div class="brief-text" style="border-color:var(--rose);color:var(--rose)">${escapeHtml(dailyBriefError)}</div>` : ''}
+            ${!dailyBriefLoading && dailyBriefText ? `<div class="brief-text">${escapeHtml(dailyBriefText)}</div>` : ''}
+          </section>`;
+      }
+
       function renderAssistant() {
         const tr = t();
         const statusText = hudState === 'LISTENING' ? tr.hudListening : hudState === 'THINKING' ? tr.hudThinking : hudState === 'SPEAKING' ? tr.hudSpeaking : tr.hudStandby;
         const badge = hudState === 'LISTENING' ? 'ACTIVE' : hudState === 'THINKING' ? 'SYNC' : hudState === 'SPEAKING' ? 'VOICE' : 'PTT';
+        const startersHtml = (tr.starters || []).map(s => `<button class="starter-btn" type="button" data-starter="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
         return `
-          <section class="panel">
-            <div class="mode-bar">
-              ${['OFFLINE', 'AUTO', 'ONLINE'].map(m => `<button class="mode-btn ${state.routerMode === m ? 'active' : ''}" data-mode="${m}">${tr.modes[m]}</button>`).join('')}
+          <div class="bento-assistant">
+            <section class="panel hud-panel">
+              <div class="mode-bar">
+                ${['OFFLINE', 'AUTO', 'ONLINE'].map(m => `<button class="mode-btn ${state.routerMode === m ? 'active' : ''}" data-mode="${m}">${tr.modes[m]}</button>`).join('')}
+              </div>
+              <div class="hud-wrap">
+                <canvas id="jarvis-hud-canvas"></canvas>
+                <button class="ptt-core ${hudState === 'LISTENING' ? 'listening' : ''}" id="ptt-btn" type="button">
+                  ${hudState === 'LISTENING' ? ICONS.micOff : ICONS.mic}
+                  <span>${badge}</span>
+                </button>
+              </div>
+              <div class="hud-status">${escapeHtml(statusText)}</div>
+              ${pendingImage ? `
+                <div class="vision-preview">
+                  <img class="vision-thumb" src="${escapeHtml(pendingImage.dataUrl)}" alt="preview" />
+                  <div style="flex:1;min-width:0;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(pendingImage.name)}</div>
+                  <button class="btn btn-sm btn-danger" type="button" id="hud-vision-clear">${escapeHtml(tr.visionRemove)}</button>
+                </div>` : ''}
+              ${visionError ? `<div style="color:var(--rose);font-size:11.5px;margin-top:6px">${escapeHtml(visionError)}</div>` : ''}
+              <form class="composer" id="hud-form">
+                <button class="research-chip ${researchMode ? 'active' : ''}" id="hud-research-toggle" type="button">${tr.researchBtn}</button>
+                <button class="vision-chip ${pendingImage ? 'has-file' : ''}" id="hud-vision-btn" type="button">${ICONS.image}<span>${tr.visionBtn}</span></button>
+                <input id="hud-input" type="text" placeholder="${escapeHtml(pendingImage ? tr.visionHint : tr.commandHint)}" />
+                <button class="btn btn-primary" type="submit">${escapeHtml(tr.execute)}</button>
+              </form>
+              <div class="starter-row" aria-label="Prompt starters">${startersHtml}</div>
+            </section>
+            <div class="bento-side">
+              ${renderDailyBriefCard()}
+              <div class="quick-grid">
+                <button class="quick-tile" data-nav="conversations">${ICONS.conversations}<span>${tr.nav.conversations}</span></button>
+                <button class="quick-tile" data-nav="calendar">${ICONS.alarm}<span>${tr.quickRemind}</span></button>
+                <button class="quick-tile" id="quick-research-btn">${ICONS.search}<span>${tr.quickResearch}</span></button>
+                <button class="quick-tile" data-nav="capabilities">${ICONS.capabilities}<span>${tr.quickDevice}</span></button>
+                <button class="quick-tile" data-nav="memory">${ICONS.memory}<span>${tr.quickMemory}</span></button>
+                <button class="quick-tile" data-nav="publish">${ICONS.publish}<span>${tr.quickPublish}</span></button>
+              </div>
+              ${renderStrip(state.activities[0])}
+              <div class="banner-note">${tr.previewNotice}<code>JarvisAndroid/</code> (${escapeHtml(serverStatus.kotlinFiles)} Kotlin · v${escapeHtml(serverStatus.version)}).</div>
             </div>
-            <div class="hud-wrap">
-              <canvas id="jarvis-hud-canvas"></canvas>
-              <button class="ptt-core ${hudState === 'LISTENING' ? 'listening' : ''}" id="ptt-btn" type="button">
-                ${hudState === 'LISTENING' ? ICONS.micOff : ICONS.mic}
-                <span>${badge}</span>
-              </button>
-            </div>
-            <div class="hud-status">${escapeHtml(statusText)}</div>
-            <form class="composer" id="hud-form">
-              <input id="hud-input" type="text" placeholder="${escapeHtml(tr.commandHint)}" />
-              <button class="btn btn-primary" type="submit">${escapeHtml(tr.execute)}</button>
-            </form>
-          </section>
-          <div class="quick-grid">
-            <button class="quick-tile" data-nav="calendar">${ICONS.alarm}<span>${tr.quickRemind}</span></button>
-            <button class="quick-tile" data-nav="conversations">${ICONS.search}<span>${tr.quickResearch}</span></button>
-            <button class="quick-tile" data-nav="capabilities">${ICONS.capabilities}<span>${tr.quickDevice}</span></button>
-            <button class="quick-tile" data-nav="memory">${ICONS.memory}<span>${tr.quickMemory}</span></button>
-            <button class="quick-tile" data-nav="publish">${ICONS.publish}<span>${tr.quickPublish}</span></button>
           </div>
-          ${renderStrip(state.activities[0])}
-          <div class="banner-note">${tr.previewNotice}<code>JarvisAndroid/</code> (${escapeHtml(serverStatus.kotlinFiles)} Kotlin · v${escapeHtml(serverStatus.version)}).</div>
         `;
       }
 
@@ -1132,32 +2374,66 @@
                 ${actions}
               </div>`;
           }).join('');
+          const safeSources = (m.sources || []).map(s => ({ url: safeHttpUrl(s.url), title: s.title || s.url })).filter(s => s.url);
+          const sourcesHtml = safeSources.length ? `
+            <div style="margin-top:8px">
+              <div class="mono c-muted" style="font-size:10px">${escapeHtml(tr.sourcesTitle)} (${safeSources.length})</div>
+              <div class="source-list">
+                ${safeSources.map(s => `<a class="source-chip" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a>`).join('')}
+              </div>
+            </div>` : '';
+          const researchActions = (m.isResearch || m.isVision) && !m.isError ? `
+            <div class="row-wrap" style="margin-top:8px">
+              <button class="btn btn-sm" data-save-rem="${escapeHtml(m.id)}" ${m.savedRem ? 'disabled' : ''}>${m.savedRem ? tr.savedNote : tr.saveReminder}</button>
+              <button class="btn btn-sm" data-save-draft="${escapeHtml(m.id)}" ${m.savedDraft ? 'disabled' : ''}>${m.savedDraft ? tr.savedNote : tr.saveDraft}</button>
+              ${m.isVision ? `<button class="btn btn-sm" data-save-mem="${escapeHtml(m.id)}" ${m.savedMem ? 'disabled' : ''}>${m.savedMem ? tr.savedNote : tr.saveMemory}</button>` : ''}
+            </div>` : '';
+          const userThumb = (isUser && m.imageThumb && /^data:image\/(jpeg|png|webp);base64,/.test(m.imageThumb))
+            ? `<img class="msg-thumb" src="${escapeHtml(m.imageThumb)}" alt="attached image" />`
+            : '';
           const memLine = (m.memTopics && m.memTopics.length) ? `<div class="mono c-muted" style="font-size:11px">BM25 Memory: ${escapeHtml(m.memTopics.join(' · '))}</div>` : '';
           return `
-            <article class="panel ${isUser ? 'panel-hi' : ''}">
+            <article class="panel ${isUser ? 'panel-hi' : ''}" ${m.isError ? 'style="border-color:var(--rose)"' : ''}>
               <div class="row" style="margin-bottom:6px">
-                <span class="tag" style="color:${isUser ? 'var(--ice)' : 'var(--cyan)'}">${isUser ? 'USER' : 'JARVIS'}</span>
-                ${!isUser ? `<div class="row-wrap"><button class="btn btn-sm" data-speak="${escapeHtml(m.text)}">${tr.speak}</button><button class="btn btn-sm" id="stop-tts">${tr.stop}</button></div>` : ''}
+                <span class="tag" style="color:${isUser ? 'var(--ice)' : m.isError ? 'var(--rose)' : 'var(--cyan)'}">${isUser ? 'USER' : escapeHtml(m.routeLabel || 'ICY')}</span>
+                ${!isUser && !m.pending && !m.isError ? `<div class="row-wrap"><button class="btn btn-sm" data-speak="${escapeHtml(m.text)}">${tr.speak}</button><button class="btn btn-sm" data-stop-tts="1">${tr.stop}</button></div>` : ''}
               </div>
-              <div style="font-size:14px;margin-bottom:6px">${escapeHtml(m.text)}</div>
+              ${userThumb}
+              <div style="font-size:14px;margin-bottom:6px;white-space:pre-wrap;${m.isError ? 'color:var(--rose)' : ''}">${escapeHtml(m.text)}</div>
               ${memLine}
+              ${sourcesHtml}
+              ${researchActions}
               ${stepsHtml ? `<div class="stack" style="margin-top:8px">${stepsHtml}</div>` : ''}
             </article>`;
         }).join('');
+
+        const offReady = evaluateOfflineReadiness({ enabled: state.offlineModelEnabled, modelName: state.offlineModelName, modelSizeBytes: state.offlineModelSizeBytes });
+        const activeEngineLabel = state.routerMode === 'OFFLINE'
+          ? (offReady === 'READY' ? `Icy Local (${state.offlineModelName})` : 'Local Rule Engine')
+          : (serverStatus.geminiConfigured ? (serverStatus.defaultModel || 'gemini-helium') : 'Gemini (server route)');
 
         return `
           <div class="section-head">
             <div>
               <h2>${tr.chatTitle}</h2>
-              <div class="section-sub mono">Local Rule Engine · ${state.routerMode}</div>
+              <div class="section-sub mono">${escapeHtml(activeEngineLabel)} · ${state.routerMode}${researchMode ? ' · WEB SEARCH' : ''}</div>
             </div>
           </div>
           ${renderStrip(state.activities[0])}
           <div class="stack">
             ${msgs || `<div class="panel empty">${escapeHtml(tr.chatEmpty)}</div>`}
           </div>
+          ${pendingImage ? `
+            <div class="vision-preview">
+              <img class="vision-thumb" src="${escapeHtml(pendingImage.dataUrl)}" alt="preview" />
+              <div style="flex:1;min-width:0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(pendingImage.name)}</div>
+              <button class="btn btn-sm btn-danger" type="button" id="chat-vision-clear">${escapeHtml(tr.visionRemove)}</button>
+            </div>` : ''}
+          ${visionError ? `<div style="color:var(--rose);font-size:11px;margin-top:6px">${escapeHtml(visionError)}</div>` : ''}
           <form class="composer" id="chat-form">
-            <input id="chat-input" type="text" placeholder="${escapeHtml(tr.commandHint)}" />
+            <button class="research-chip ${researchMode ? 'active' : ''}" id="chat-research-toggle" type="button">${tr.researchBtn}</button>
+            <button class="vision-chip ${pendingImage ? 'has-file' : ''}" id="chat-vision-btn" type="button">${ICONS.image}<span>${tr.visionBtn}</span></button>
+            <input id="chat-input" type="text" placeholder="${escapeHtml(pendingImage ? tr.visionHint : tr.commandHint)}" />
             <button class="btn btn-primary" type="submit">${escapeHtml(tr.execute)}</button>
           </form>
         `;
@@ -1166,6 +2442,10 @@
       function renderCapabilities() {
         const tr = t();
         const now = Date.now();
+        const quietActiveNow = isWithinQuietHours(state.quietHoursEnabled, state.quietStartHour, state.quietEndHour, new Date().getHours());
+        const currentTone = ASSISTANT_TONES.includes(state.assistantTone) ? state.assistantTone : 'CONCISE';
+        const currentRate = clampTtsRate(state.ttsSpeechRate);
+
         const leaseCards = SENSITIVE_PERMS.map(perm => {
           const g = state.leases[perm] || { permission: perm, expiresAt: null, killedManually: false };
           const active = !g.killedManually && g.expiresAt && now < g.expiresAt;
@@ -1173,8 +2453,8 @@
           const mm = String(Math.floor(rem / 60)).padStart(2, '0');
           const ss = String(rem % 60).padStart(2, '0');
           return `
-            <div class="panel" style="border-color:${active ? 'rgba(52,211,153,0.6)' : 'var(--hairline)'}">
-              <div class="row" style="margin-bottom:8px">
+            <div class="panel" style="border-color:${active ? 'rgba(52,211,153,0.55)' : 'var(--hairline)'}">
+              <div class="row" style="margin-bottom:10px">
                 <span class="mono" style="font-size:12px;font-weight:700">${perm}</span>
                 <span class="tag" style="color:${active ? 'var(--green)' : 'var(--text-2)'}">${active ? `${mm}:${ss}` : 'OFF'}</span>
               </div>
@@ -1193,23 +2473,115 @@
               <div class="section-sub">${tr.capSub}</div>
             </div>
           </div>
-          <button class="btn btn-danger" id="kill-switch" style="width:100%;padding:11px;font-size:12px">${tr.killSwitch}</button>
-          <div class="panel">
-            <div class="mono c-ice" style="font-size:11px;margin-bottom:6px">ANDROID WORKSPACE (LIVE)</div>
-            <div class="row mono" style="font-size:12px">
-              <span>PACKAGE: com.jarvis.assistant</span>
-              <span class="c-cyan">v${escapeHtml(serverStatus.version)}</span>
-            </div>
-            <div class="mono c-muted" style="font-size:11px;margin-top:4px">KOTLIN_FILES: ${escapeHtml(serverStatus.kotlinFiles)} · ROUTES: 6 · DEPS: 0 (preview)</div>
-            <label class="toggle" style="margin-top:10px">
-              <input type="checkbox" id="l2-auto" ${state.l2AutoConfirm ? 'checked' : ''} />
-              <span>${tr.l2Auto}</span>
-            </label>
+          <button class="btn btn-danger" id="kill-switch" style="width:100%;padding:12px;font-size:12.5px">${tr.killSwitch}</button>
+          <div class="card-grid">
+            <section class="panel panel-hi">
+              <div class="row" style="margin-bottom:4px">
+                <strong class="c-ice" style="font-size:14px">${escapeHtml(tr.personaTitle)}</strong>
+                ${quietActiveNow ? `<span class="tag ${state.locale === 'fa' ? 'tag-rtl' : ''}" style="color:var(--amber);border-color:var(--amber)">${escapeHtml(tr.quietActiveNow)}</span>` : ''}
+              </div>
+              <div class="c-muted" style="font-size:11.5px;margin-bottom:10px">${escapeHtml(tr.personaSub)}</div>
+
+              <div class="label">${escapeHtml(tr.toneLabel)}</div>
+              <div class="chips" style="margin-bottom:12px">
+                ${ASSISTANT_TONES.map(tn => `<button type="button" class="chip ${currentTone === tn ? 'active' : ''}" data-tone="${tn}">${escapeHtml(tr.tones[tn])}</button>`).join('')}
+              </div>
+
+              <div class="row" style="margin-bottom:6px">
+                <span class="label" style="margin:0">${escapeHtml(tr.ttsRateLabel)}</span>
+                <button type="button" class="btn btn-sm" id="test-voice-btn">${escapeHtml(tr.testVoice)}</button>
+              </div>
+              <div class="chips">
+                ${ALLOWED_TTS_RATES.map(r => `<button type="button" class="chip mono ${currentRate === r ? 'active' : ''}" data-tts-rate="${r}">${r === 1 ? '1.0' : String(r)}x</button>`).join('')}
+              </div>
+
+              <div class="sub-divider"></div>
+
+              <label class="toggle" style="width:100%;justify-content:space-between">
+                <div>
+                  <strong style="display:block;font-size:13px;color:var(--text)">${escapeHtml(tr.quietTitle)}</strong>
+                  <span class="c-muted" style="font-size:11px">${escapeHtml(tr.quietDesc)}</span>
+                </div>
+                <input type="checkbox" id="quiet-toggle" ${state.quietHoursEnabled ? 'checked' : ''} />
+              </label>
+              <div class="stepper-grid">
+                <div class="stepper-card">
+                  <span class="label" style="margin:0">${escapeHtml(tr.quietStart)}</span>
+                  <div class="row" dir="ltr" style="gap:6px">
+                    <button type="button" class="btn btn-sm btn-icon" id="quiet-start-dec" aria-label="Decrease start hour">−</button>
+                    <span class="stepper-val">${formatHourLabel(state.quietStartHour)}</span>
+                    <button type="button" class="btn btn-sm btn-icon" id="quiet-start-inc" aria-label="Increase start hour">+</button>
+                  </div>
+                </div>
+                <div class="stepper-card">
+                  <span class="label" style="margin:0">${escapeHtml(tr.quietEnd)}</span>
+                  <div class="row" dir="ltr" style="gap:6px">
+                    <button type="button" class="btn btn-sm btn-icon" id="quiet-end-dec" aria-label="Decrease end hour">−</button>
+                    <span class="stepper-val">${formatHourLabel(state.quietEndHour)}</span>
+                    <button type="button" class="btn btn-sm btn-icon" id="quiet-end-inc" aria-label="Increase end hour">+</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="mono c-ice" style="font-size:11px;margin-bottom:8px">ANDROID WORKSPACE (LIVE)</div>
+              <div class="row mono" style="font-size:12.5px">
+                <span>PACKAGE: com.icy.assistant</span>
+                <span class="c-cyan">v${escapeHtml(serverStatus.version)}</span>
+              </div>
+              <div class="mono c-muted" style="font-size:11px;margin-top:6px">KOTLIN_FILES: ${escapeHtml(serverStatus.kotlinFiles)} · ROUTES: ${escapeHtml(Array.isArray(serverStatus.routes) ? serverStatus.routes.length : 7)} · AI: ${escapeHtml(serverStatus.geminiConfigured ? (serverStatus.defaultModel || 'gemini-helium') : 'local')}</div>
+              <div class="sub-divider"></div>
+              <label class="toggle">
+                <input type="checkbox" id="l2-auto" ${state.l2AutoConfirm ? 'checked' : ''} />
+                <span>${tr.l2Auto}</span>
+              </label>
+            </section>
+
+            ${(() => {
+              const offStatus = evaluateOfflineReadiness({
+                enabled: state.offlineModelEnabled,
+                modelName: state.offlineModelName,
+                modelSizeBytes: state.offlineModelSizeBytes,
+              });
+              const offTagColor = offStatus === 'READY' ? 'var(--green)' : offStatus === 'DISABLED' ? 'var(--text-2)' : 'var(--amber)';
+              const offTagText = offStatus === 'READY' ? tr.offlineStatusReady : offStatus === 'DISABLED' ? tr.offlineStatusDisabled : tr.offlineStatusMissing;
+              const selectedProfile = state.offlineModelProfileId || 'qwen25_1_5b_int4';
+              return `
+                <section class="panel panel-hi" style="grid-column:1/-1">
+                  <div class="row" style="margin-bottom:4px;gap:8px;flex-wrap:wrap">
+                    <strong class="c-ice" style="font-size:14px">${escapeHtml(tr.offlineTitle)}</strong>
+                    <span class="tag ${state.locale === 'fa' ? 'tag-rtl' : ''}" id="offline-status-tag" style="color:${offTagColor};border-color:${offTagColor}">${escapeHtml(offTagText)}</span>
+                  </div>
+                  <div class="c-muted" style="font-size:11.5px;margin-bottom:10px">${escapeHtml(tr.offlineSub)}</div>
+                  <label class="toggle" style="width:100%;justify-content:space-between;margin-bottom:10px">
+                    <span style="font-size:13px;color:var(--text)">${escapeHtml(tr.offlineEnable)}</span>
+                    <input type="checkbox" id="offline-model-toggle" ${state.offlineModelEnabled ? 'checked' : ''} />
+                  </label>
+                  <div class="label">${escapeHtml(tr.offlineProfiles)}</div>
+                  <div class="chips" style="margin-bottom:10px">
+                    ${OFFLINE_MODEL_PROFILES.map(p => `
+                      <button type="button" class="chip ${selectedProfile === p.id ? 'active' : ''}" data-offline-profile="${escapeHtml(p.id)}" title="${escapeHtml(p.label)} · ~${p.approxMb} MB · ${escapeHtml(tr.offlineRamLabel)} ${p.minRamGb} GB">
+                        <span>${escapeHtml(p.label)}</span>
+                        <span class="mono" style="opacity:.78;font-size:10px;margin-inline-start:6px">~${p.approxMb}MB · .${escapeHtml(p.ext)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                  <div class="${state.offlineModelName ? 'mono ' : ''}c-muted" id="offline-model-meta" style="font-size:11.5px;margin-bottom:10px">
+                    ${state.offlineModelName ? `<span dir="ltr">${escapeHtml(state.offlineModelName)} · ${escapeHtml(formatBytesCompact(state.offlineModelSizeBytes))}</span>` : escapeHtml(tr.offlineNoFile)}
+                  </div>
+                  <div class="row-wrap" style="gap:8px;margin-bottom:8px">
+                    <button type="button" class="btn btn-primary btn-sm" id="offline-import-btn">${tr.offlineImport}</button>
+                    ${state.offlineModelName ? `<button type="button" class="btn btn-danger btn-sm" id="offline-remove-btn">${escapeHtml(tr.offlineRemove)}</button>` : ''}
+                  </div>
+                  <div class="c-muted" style="font-size:11px;line-height:1.5">${escapeHtml(tr.offlinePreviewNote)}</div>
+                </section>`;
+            })()}
           </div>
-          <div class="c-ice" style="font-size:13px;font-weight:600">${tr.consentTitle}</div>
-          <div class="stack">${leaseCards}</div>
-          ${state.activities.length ? `<div class="c-ice" style="font-size:13px;font-weight:600;margin-top:6px">${tr.activityTitle}</div><div class="stack">${state.activities.slice(0, 8).map(renderStrip).join('')}</div>` : ''}
-          ${state.auditLogs.length ? `<div class="c-ice" style="font-size:13px;font-weight:600;margin-top:6px">${tr.auditTitle}</div><div class="stack">${state.auditLogs.slice(0, 12).map(l => `
+          <div class="c-ice" style="font-size:13.5px;font-weight:700">${tr.consentTitle}</div>
+          <div class="card-grid">${leaseCards}</div>
+          ${state.activities.length ? `<div class="c-ice" style="font-size:13.5px;font-weight:700;margin-top:4px">${tr.activityTitle}</div><div class="stack">${state.activities.slice(0, 8).map(renderStrip).join('')}</div>` : ''}
+          ${state.auditLogs.length ? `<div class="c-ice" style="font-size:13.5px;font-weight:700;margin-top:4px">${tr.auditTitle}</div><div class="card-grid">${state.auditLogs.slice(0, 12).map(l => `
             <div class="panel">
               <div class="row">
                 <div>
@@ -1268,7 +2640,7 @@
           <div class="chips">
             ${['ACTIVE', 'SCHEDULED', 'ARCHIVED', 'ALL'].map(f => `<button class="chip ${pubFilter === f ? 'active' : ''}" data-pfilter="${f}">${tr.filters[f]}</button>`).join('')}
           </div>
-          <div class="stack">${cards || `<div class="panel empty">${escapeHtml(tr.pubEmpty)}</div>`}</div>
+          <div class="card-grid">${cards || `<div class="panel empty" style="grid-column:1/-1">${escapeHtml(tr.pubEmpty)}</div>`}</div>
           ${histHtml}
         `;
       }
@@ -1319,22 +2691,36 @@
             </div>
             <button class="btn" id="cal-add-btn">+ ${tr.calAdd}</button>
           </div>
-          <div class="stack">${itemsHtml || `<div class="panel empty">${escapeHtml(tr.calEmpty)}</div>`}</div>
+          <div class="card-grid">${itemsHtml || `<div class="panel empty" style="grid-column:1/-1">${escapeHtml(tr.calEmpty)}</div>`}</div>
         `;
       }
 
       function renderMemory() {
         const tr = t();
-        let list = memSearch.trim() ? rankMemories(memSearch, state.memories) : state.memories;
+        const now = Date.now();
+        let list = memSearch.trim() ? rankMemories(memSearch, state.memories, now) : state.memories;
         if (memLayer !== 'ALL') list = list.filter(m => m.layer === memLayer);
 
-        const cards = list.map(m => `
-          <div class="panel">
-            <div class="row" style="margin-bottom:6px">
-              <strong style="font-size:14px">${escapeHtml(m.topic)}</strong>
-              <span class="tag" style="color:${m.consentGranted ? 'var(--cyan)' : 'var(--amber)'}">${m.layer}</span>
+        const activeItems = state.memories.filter(m => !isMemoryExpired(m, now));
+        const expiredCount = state.memories.length - activeItems.length;
+        const compactableCount = activeItems.filter(m => !m.topic.startsWith('[Compacted]') && !m.topic.startsWith('[فشرده]')).length;
+
+        const cards = list.map(m => {
+          const expired = isMemoryExpired(m, now);
+          const daysLeft = !expired && typeof m.expiresAt === 'number' && m.expiresAt > 0
+            ? Math.max(1, Math.floor((m.expiresAt - now) / (24 * 3600000)))
+            : null;
+          return `
+          <div class="panel" style="${expired ? 'border-color:rgba(255,77,109,0.55);opacity:0.86' : ''}">
+            <div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;gap:6px">
+              <strong style="font-size:14px;${expired ? 'color:var(--text-2)' : ''}">${escapeHtml(m.topic)}</strong>
+              <div class="row-wrap" style="gap:4px">
+                ${expired ? `<span class="tag ${state.locale === 'fa' ? 'tag-rtl' : ''}" style="color:var(--rose);border-color:var(--rose)">${tr.memExpired}</span>` : ''}
+                ${daysLeft !== null ? `<span class="tag ${state.locale === 'fa' ? 'tag-rtl' : ''}" style="color:var(--amber);border-color:var(--amber)">${daysLeft}${state.locale === 'fa' ? ' ' : ''}${tr.memDaysLeft}</span>` : ''}
+                <span class="tag" style="color:${m.consentGranted && !expired ? 'var(--cyan)' : 'var(--amber)'}">${m.layer}</span>
+              </div>
             </div>
-            <div class="c-muted" style="font-size:12px;margin-bottom:8px">${escapeHtml(m.content)}</div>
+            <div class="c-muted" style="font-size:12px;margin-bottom:8px;white-space:pre-line">${escapeHtml(m.content)}</div>
             <div class="row">
               <label class="toggle">
                 <input type="checkbox" data-mem-consent="${m.id}" ${m.consentGranted ? 'checked' : ''} />
@@ -1342,22 +2728,34 @@
               </label>
               <button class="btn btn-danger btn-sm" data-mem-del="${m.id}">${ICONS.trash.replace('<svg ', '<svg width="14" height="14" ')}</button>
             </div>
-          </div>`).join('');
+          </div>`;
+        }).join('');
+
+        const activeConsentedCount = activeItems.filter(m => m.consentGranted).length;
+        const memSubText = state.locale === 'fa'
+          ? `${activeConsentedCount} مجاز · ${state.memories.length} کل${expiredCount > 0 ? ` · ${expiredCount} منقضی‌شده` : ''}`
+          : `${activeConsentedCount} consented · ${state.memories.length} total${expiredCount > 0 ? ` · ${expiredCount} expired` : ''}`;
 
         return `
           <div class="section-head">
             <div>
               <h2>${tr.memTitle}</h2>
-              <div class="section-sub">${state.memories.filter(m => m.consentGranted).length} consented · ${state.memories.length} total</div>
+              <div class="section-sub">${memSubText}</div>
             </div>
             <button class="btn" id="mem-add-btn">+ ${tr.pubNew}</button>
           </div>
+          ${(expiredCount > 0 || compactableCount >= 4) ? `
+            <div class="row-wrap" style="gap:8px;margin-bottom:10px">
+              ${expiredCount > 0 ? `<button class="btn btn-danger btn-sm" id="mem-purge-btn">${tr.memPurge} (${expiredCount})</button>` : ''}
+              ${compactableCount >= 4 ? `<button class="btn btn-sm" id="mem-compact-btn">${tr.memCompact}</button>` : ''}
+            </div>
+          ` : ''}
           <input class="field-input" id="mem-search" value="${escapeHtml(memSearch)}" placeholder="${escapeHtml(tr.memSearch)}" />
           <div class="chips">
             <button class="chip ${memLayer === 'ALL' ? 'active' : ''}" data-mlayer="ALL">${tr.all}</button>
             ${MEMORY_LAYERS.map(l => `<button class="chip ${memLayer === l ? 'active' : ''}" data-mlayer="${l}">${l}</button>`).join('')}
           </div>
-          <div class="stack">${cards || `<div class="panel empty">${escapeHtml(tr.memEmpty)}</div>`}</div>
+          <div class="card-grid">${cards || `<div class="panel empty" style="grid-column:1/-1">${escapeHtml(tr.memEmpty)}</div>`}</div>
         `;
       }
 
@@ -1366,9 +2764,14 @@
         document.documentElement.lang = state.locale;
         document.documentElement.dir = tr.dir;
         document.getElementById('lang-toggle').textContent = tr.langBtn;
-        document.getElementById('header-mode').textContent = '// ' + state.routerMode;
-        document.getElementById('header-sub').textContent = `JarvisAndroid v${serverStatus.version} · ${serverStatus.kotlinFiles} kt · MEM ${state.memories.length}`;
+        const modelHint = state.routerMode === 'OFFLINE'
+          ? 'Local'
+          : (serverStatus.geminiConfigured ? (serverStatus.defaultModel || 'gemini-helium') : 'Local');
+        const activeMemCount = state.memories.filter(m => !isMemoryExpired(m)).length;
+        document.getElementById('header-sub').textContent = `v${serverStatus.version} · ${modelHint} · ${state.routerMode} · ${serverStatus.kotlinFiles} kt · MEM ${activeMemCount}`;
 
+        const prevHudVal = document.getElementById('hud-input')?.value;
+        const prevChatVal = document.getElementById('chat-input')?.value;
         const main = document.getElementById('app-main');
         if (state.route === 'assistant') main.innerHTML = renderAssistant();
         else if (state.route === 'conversations') main.innerHTML = renderConversations();
@@ -1376,6 +2779,13 @@
         else if (state.route === 'publish') main.innerHTML = renderPublish();
         else if (state.route === 'calendar') main.innerHTML = renderCalendar();
         else if (state.route === 'memory') main.innerHTML = renderMemory();
+
+        if (!isSending) {
+          const hi = document.getElementById('hud-input');
+          if (hi && prevHudVal) hi.value = prevHudVal;
+          const ci = document.getElementById('chat-input');
+          if (ci && prevChatVal) ci.value = prevChatVal;
+        }
 
         const nav = document.getElementById('bottom-nav');
         nav.innerHTML = ['assistant', 'conversations', 'capabilities', 'publish', 'calendar', 'memory'].map(r => `
@@ -1398,6 +2808,83 @@
         const ptt = document.getElementById('ptt-btn');
         if (ptt) ptt.onclick = toggleVoice;
 
+        const hudResBtn = document.getElementById('hud-research-toggle');
+        if (hudResBtn) hudResBtn.onclick = () => { researchMode = !researchMode; render(); };
+
+        const chatResBtn = document.getElementById('chat-research-toggle');
+        if (chatResBtn) chatResBtn.onclick = () => { researchMode = !researchMode; render(); };
+
+        const quickRes = document.getElementById('quick-research-btn');
+        if (quickRes) quickRes.onclick = () => { researchMode = true; state.route = 'conversations'; save(); render(); };
+
+        const visionInput = document.getElementById('vision-file-input');
+        const openVisionPicker = () => {
+          visionError = '';
+          if (visionInput) { visionInput.value = ''; visionInput.click(); }
+        };
+        const hudVisBtn = document.getElementById('hud-vision-btn');
+        if (hudVisBtn) hudVisBtn.onclick = openVisionPicker;
+        const chatVisBtn = document.getElementById('chat-vision-btn');
+        if (chatVisBtn) chatVisBtn.onclick = openVisionPicker;
+        const hudVisClear = document.getElementById('hud-vision-clear');
+        if (hudVisClear) hudVisClear.onclick = () => { pendingImage = null; visionError = ''; render(); };
+        const chatVisClear = document.getElementById('chat-vision-clear');
+        if (chatVisClear) chatVisClear.onclick = () => { pendingImage = null; visionError = ''; render(); };
+        if (visionInput) {
+          visionInput.onchange = () => {
+            const file = visionInput.files && visionInput.files[0];
+            if (!file) return;
+            const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+              visionError = t().visionInvalidType;
+              pendingImage = null;
+              render();
+              return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+              visionError = t().visionTooLarge;
+              pendingImage = null;
+              render();
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = String(reader.result || '');
+              const idx = dataUrl.indexOf(';base64,');
+              const base64 = idx > 0 ? dataUrl.slice(idx + 8) : '';
+              const img = new Image();
+              img.onload = () => {
+                let thumbUrl = null;
+                try {
+                  const maxDim = 240;
+                  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                  const cv = document.createElement('canvas');
+                  cv.width = Math.max(1, Math.round(img.width * scale));
+                  cv.height = Math.max(1, Math.round(img.height * scale));
+                  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                  thumbUrl = cv.toDataURL('image/jpeg', 0.62);
+                } catch {}
+                pendingImage = { dataUrl, thumbUrl, base64, mimeType: file.type, name: file.name || 'image' };
+                visionError = '';
+                render();
+              };
+              img.onerror = () => {
+                pendingImage = { dataUrl, thumbUrl: null, base64, mimeType: file.type, name: file.name || 'image' };
+                visionError = '';
+                render();
+              };
+              img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+          };
+        }
+
+        const briefSpeak = document.getElementById('brief-speak');
+        if (briefSpeak) briefSpeak.onclick = () => speakText(briefSpeak.dataset.briefSpeak);
+
+        const briefAiBtn = document.getElementById('brief-ai-btn');
+        if (briefAiBtn) briefAiBtn.onclick = generateSmartBrief;
+
         const hudForm = document.getElementById('hud-form');
         if (hudForm) hudForm.onsubmit = (e) => {
           e.preventDefault();
@@ -1412,6 +2899,75 @@
           submitGoal(val);
         };
 
+        document.querySelectorAll('[data-save-rem]').forEach(el => {
+          el.onclick = () => {
+            const msg = state.messages.find(x => x.id === el.dataset.saveRem);
+            if (!msg) return;
+            state.reminders.push({
+              id: uid('rem'),
+              title: msg.text.slice(0, 80),
+              triggerAt: Date.now() + 2 * 3600000,
+              scheduleId: null,
+              completed: false,
+              source: 'research',
+            });
+            msg.savedRem = true;
+            emitActivity('Saved Research Reminder', 'L2', 'VERIFIED', msg.text.slice(0, 48));
+            el.textContent = t().savedNote;
+            el.disabled = true;
+            save();
+          };
+        });
+
+        document.querySelectorAll('[data-save-draft]').forEach(el => {
+          el.onclick = () => {
+            const msg = state.messages.find(x => x.id === el.dataset.saveDraft);
+            if (!msg || msg.savedDraft) return;
+            const now = Date.now();
+            const cid = uid('cnt');
+            state.contents.unshift({
+              id: cid,
+              title: msg.text.slice(0, 56),
+              description: msg.text.slice(0, 400),
+              tags: ['research', 'gemini'],
+              status: 'DRAFT',
+              isArchived: false,
+              createdAt: now,
+              updatedAt: now,
+            });
+            state.publishHistory.unshift({ id: uid('hist'), contentId: cid, titleSnapshot: msg.text.slice(0, 56), platform: 'instagram', eventType: 'created', ts: now });
+            msg.savedDraft = true;
+            emitActivity('Saved Publish Draft', 'L2', 'VERIFIED', msg.text.slice(0, 48));
+            el.textContent = t().savedNote;
+            el.disabled = true;
+            save();
+          };
+        });
+
+        document.querySelectorAll('[data-save-mem]').forEach(el => {
+          el.onclick = () => {
+            const msg = state.messages.find(x => x.id === el.dataset.saveMem);
+            if (!msg || msg.savedMem) return;
+            const now = Date.now();
+            const topic = (msg.suggestedTitle || msg.text).slice(0, 32);
+            state.memories.unshift({
+              id: uid('mem'),
+              layer: 'LONG_TERM',
+              topic,
+              content: msg.text.slice(0, 600),
+              keywords: ['vision', 'gemini'],
+              consentGranted: true,
+              createdAt: now,
+              updatedAt: now,
+            });
+            msg.savedMem = true;
+            emitActivity('Saved Vision Memory', 'L2', 'VERIFIED', topic);
+            el.textContent = t().savedNote;
+            el.disabled = true;
+            save();
+          };
+        });
+
         document.querySelectorAll('[data-approve]').forEach(el => {
           el.onclick = () => { const [m, s] = el.dataset.approve.split(':'); approveStep(m, s); };
         });
@@ -1421,8 +2977,99 @@
         document.querySelectorAll('[data-speak]').forEach(el => {
           el.onclick = () => speakText(el.dataset.speak);
         });
-        const stopBtn = document.getElementById('stop-tts');
-        if (stopBtn) stopBtn.onclick = stopSpeaking;
+        document.querySelectorAll('[data-stop-tts]').forEach(el => {
+          el.onclick = stopSpeaking;
+        });
+
+        document.querySelectorAll('[data-starter]').forEach(el => {
+          el.onclick = () => {
+            const hi = document.getElementById('hud-input');
+            if (hi) {
+              hi.value = el.dataset.starter;
+              hi.focus();
+              showToast(t().starterLoaded);
+            }
+          };
+        });
+
+        document.querySelectorAll('[data-tone]').forEach(el => {
+          el.onclick = () => {
+            state.assistantTone = el.dataset.tone;
+            save();
+            render();
+            showToast(`${t().toneLabel}: ${t().tones[state.assistantTone] || state.assistantTone}`);
+          };
+        });
+        document.querySelectorAll('[data-tts-rate]').forEach(el => {
+          el.onclick = () => {
+            state.ttsSpeechRate = clampTtsRate(el.dataset.ttsRate);
+            save();
+            render();
+            showToast(`${t().ttsRateLabel}: ${state.ttsSpeechRate}x`);
+          };
+        });
+        const testVoiceBtn = document.getElementById('test-voice-btn');
+        if (testVoiceBtn) testVoiceBtn.onclick = () => speakText(t().testVoiceSample, false);
+        const quietToggle = document.getElementById('quiet-toggle');
+        if (quietToggle) quietToggle.onchange = () => {
+          state.quietHoursEnabled = quietToggle.checked;
+          save();
+          render();
+          showToast(t().quietTitle + ': ' + (state.quietHoursEnabled ? 'ON' : 'OFF'));
+        };
+        const qStartDec = document.getElementById('quiet-start-dec');
+        if (qStartDec) qStartDec.onclick = () => { state.quietStartHour = normalizeHour(state.quietStartHour - 1); save(); render(); };
+        const qStartInc = document.getElementById('quiet-start-inc');
+        if (qStartInc) qStartInc.onclick = () => { state.quietStartHour = normalizeHour(state.quietStartHour + 1); save(); render(); };
+        const qEndDec = document.getElementById('quiet-end-dec');
+        if (qEndDec) qEndDec.onclick = () => { state.quietEndHour = normalizeHour(state.quietEndHour - 1); save(); render(); };
+        const qEndInc = document.getElementById('quiet-end-inc');
+        if (qEndInc) qEndInc.onclick = () => { state.quietEndHour = normalizeHour(state.quietEndHour + 1); save(); render(); };
+
+        const offlineToggle = document.getElementById('offline-model-toggle');
+        if (offlineToggle) offlineToggle.onchange = () => {
+          state.offlineModelEnabled = offlineToggle.checked;
+          save(); render();
+          showToast(t().offlineEnable + ': ' + (state.offlineModelEnabled ? 'ON' : 'OFF'));
+        };
+        document.querySelectorAll('[data-offline-profile]').forEach(el => {
+          el.onclick = () => {
+            state.offlineModelProfileId = el.dataset.offlineProfile;
+            save(); render();
+            const prof = OFFLINE_MODEL_PROFILES.find(p => p.id === state.offlineModelProfileId);
+            if (prof) showToast(prof.label);
+          };
+        });
+        const offlineFileInput = document.getElementById('offline-model-file-input');
+        const offlineImportBtn = document.getElementById('offline-import-btn');
+        if (offlineImportBtn && offlineFileInput) offlineImportBtn.onclick = () => {
+          offlineFileInput.value = '';
+          offlineFileInput.click();
+        };
+        if (offlineFileInput) offlineFileInput.onchange = () => {
+          const f = offlineFileInput.files && offlineFileInput.files[0];
+          if (!f) return;
+          if (!isSupportedModelFile(f.name)) {
+            showToast(t().offlineInvalidExt, 'danger');
+            return;
+          }
+          if (f.size <= 0 || f.size > MAX_MODEL_BYTES) {
+            showToast(t().offlineTooLarge, 'danger');
+            return;
+          }
+          state.offlineModelName = f.name;
+          state.offlineModelSizeBytes = f.size;
+          state.offlineModelEnabled = true;
+          save(); render();
+          showToast(t().offlineImported);
+        };
+        const offlineRemoveBtn = document.getElementById('offline-remove-btn');
+        if (offlineRemoveBtn) offlineRemoveBtn.onclick = () => {
+          state.offlineModelName = '';
+          state.offlineModelSizeBytes = 0;
+          save(); render();
+          showToast(t().offlineRemoved, 'warn');
+        };
 
         const killBtn = document.getElementById('kill-switch');
         if (killBtn) killBtn.onclick = () => {
@@ -1430,15 +3077,17 @@
           emitActivity('EMERGENCY KILL SWITCH', 'L4', 'BLOCKED', 'All temporary leases revoked immediately');
           appendAudit('Kill Switch', 'L4', 'blocked', 'All sensitive leases revoked');
           save(); render();
+          showToast(t().toastKilled, 'danger');
         };
         const l2Auto = document.getElementById('l2-auto');
-        if (l2Auto) l2Auto.onchange = () => { state.l2AutoConfirm = l2Auto.checked; save(); };
+        if (l2Auto) l2Auto.onchange = () => { state.l2AutoConfirm = l2Auto.checked; save(); showToast(t().toastSaved); };
         document.querySelectorAll('[data-grant]').forEach(el => {
           el.onclick = () => {
             const [perm, mins] = el.dataset.grant.split(':');
             state.leases[perm] = { permission: perm, expiresAt: Date.now() + Number(mins) * 60000, killedManually: false };
             emitActivity(`${perm} (${mins}m)`, 'L3', 'VERIFIED', 'Temporary lease activated');
             save(); render();
+            showToast(`${perm} · ${mins}m`);
           };
         });
         document.querySelectorAll('[data-revoke]').forEach(el => {
@@ -1447,6 +3096,7 @@
             state.leases[perm] = { permission: perm, expiresAt: null, killedManually: true };
             emitActivity(`${perm} revoked`, 'L2', 'EXPIRED', 'Revoked manually');
             save(); render();
+            showToast(`${perm} · OFF`, 'warn');
           };
         });
 
@@ -1489,6 +3139,7 @@
               });
               state.publishHistory.unshift({ id: uid('hist'), contentId: id, titleSnapshot: title, platform: 'instagram', eventType: 'created', ts: now });
               closeModal(); save(); render();
+              showToast(t().toastSaved);
             };
           });
         };
@@ -1586,6 +3237,22 @@
         document.querySelectorAll('[data-mlayer]').forEach(el => {
           el.onclick = () => { memLayer = el.dataset.mlayer; render(); };
         });
+        const memPurge = document.getElementById('mem-purge-btn');
+        if (memPurge) memPurge.onclick = () => {
+          const now = Date.now();
+          state.memories = state.memories.filter(m => !isMemoryExpired(m, now));
+          save(); render();
+          showToast(t().toastPurged, 'warn');
+        };
+        const memCompact = document.getElementById('mem-compact-btn');
+        if (memCompact) memCompact.onclick = () => {
+          const plan = buildLocalCompactionSummary(state.memories, Date.now(), 5, state.locale === 'fa');
+          if (!plan) return;
+          const srcSet = new Set(plan.sourceIds);
+          state.memories = [plan.summaryItem, ...state.memories.filter(m => !srcSet.has(m.id))];
+          save(); render();
+          showToast(t().toastCompacted);
+        };
         const memAdd = document.getElementById('mem-add-btn');
         if (memAdd) memAdd.onclick = () => {
           const tr = t();
@@ -1594,26 +3261,86 @@
             <div><label class="label">${tr.fieldTitle}</label><input class="field-input" id="m-topic" /></div>
             <div><label class="label">${tr.fieldDesc}</label><textarea class="field-textarea" id="m-content"></textarea></div>
             <div><label class="label">${tr.fieldTags}</label><input class="field-input" id="m-tags" /></div>
-            <div><select class="field-select" id="m-layer">${MEMORY_LAYERS.map(l => `<option value="${l}" ${l === 'LONG_TERM' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <div class="row-wrap" style="gap:8px">
+              <div style="flex:1;min-width:130px"><select class="field-select" id="m-layer">${MEMORY_LAYERS.map(l => `<option value="${l}" ${l === 'LONG_TERM' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div style="flex:1;min-width:120px">
+                <select class="field-select" id="m-expiry" aria-label="${escapeHtml(tr.memExpiry)}">
+                  <option value="0">${tr.memExpiry}: ${tr.memExpNever}</option>
+                  <option value="7">${tr.memExp7}</option>
+                  <option value="30">${tr.memExp30}</option>
+                  <option value="90">${tr.memExp90}</option>
+                </select>
+              </div>
+            </div>
+            <div id="m-issue-box" style="display:none;padding:10px;border:1px solid var(--amber);background:rgba(255,183,3,0.1);font-size:12px"></div>
             <div class="row-wrap"><button class="btn btn-primary" id="m-save">${tr.save}</button><button class="btn" id="m-cancel">${tr.cancel}</button></div>
           `, () => {
+            const topicEl = document.getElementById('m-topic');
+            const contentEl = document.getElementById('m-content');
+            const issueBox = document.getElementById('m-issue-box');
+            const saveBtn = document.getElementById('m-save');
+            const clearIssue = () => {
+              issueBox.style.display = 'none';
+              issueBox.innerHTML = '';
+              saveBtn.disabled = false;
+            };
+            topicEl.oninput = clearIssue;
+            contentEl.oninput = clearIssue;
             document.getElementById('m-cancel').onclick = closeModal;
-            document.getElementById('m-save').onclick = () => {
-              const topic = document.getElementById('m-topic').value.trim();
-              const content = document.getElementById('m-content').value.trim();
+
+            const commitMemory = (replaceItem = null) => {
+              const topic = topicEl.value.trim();
+              const content = contentEl.value.trim();
               if (!topic || !content) return;
               const now = Date.now();
-              state.memories.unshift({
-                id: uid('mem'),
+              const days = Number(document.getElementById('m-expiry').value || '0');
+              const expiresAt = days > 0 ? now + days * 24 * 3600000 : null;
+              const record = {
+                id: replaceItem ? replaceItem.id : uid('mem'),
                 layer: document.getElementById('m-layer').value,
                 topic,
                 content,
                 keywords: document.getElementById('m-tags').value.split(/[,،]/).map(s => s.trim()).filter(Boolean),
-                consentGranted: true,
-                createdAt: now,
+                consentGranted: replaceItem ? replaceItem.consentGranted : true,
+                createdAt: replaceItem ? replaceItem.createdAt : now,
                 updatedAt: now,
-              });
+                expiresAt,
+              };
+              if (replaceItem) {
+                state.memories = state.memories.map(m => m.id === replaceItem.id ? record : m);
+              } else {
+                state.memories.unshift(record);
+              }
               closeModal(); save(); render();
+              showToast(t().toastSaved);
+            };
+
+            saveBtn.onclick = () => {
+              const topic = topicEl.value.trim();
+              const content = contentEl.value.trim();
+              if (!topic || !content) return;
+              const issues = detectMemoryIssues(topic, content, state.memories, Date.now());
+              if (issues.length > 0) {
+                const top = issues[0];
+                const isConflict = top.type === 'CONFLICT';
+                const accent = isConflict ? 'var(--rose)' : 'var(--amber)';
+                issueBox.style.display = 'block';
+                issueBox.style.borderColor = accent;
+                issueBox.style.background = isConflict ? 'rgba(255,77,109,0.12)' : 'rgba(255,183,3,0.10)';
+                issueBox.innerHTML = `
+                  <div style="font-weight:700;color:${accent};margin-bottom:4px">${escapeHtml(isConflict ? tr.memConfTitle : tr.memDupTitle)}</div>
+                  <div style="margin-bottom:8px">${escapeHtml(state.locale === 'fa' ? top.reasonFa : top.reasonEn)}</div>
+                  <div class="row-wrap" style="gap:8px">
+                    <button class="btn btn-primary btn-sm" id="m-replace-btn">${escapeHtml(tr.memReplace)}</button>
+                    <button class="btn btn-sm" id="m-anyway-btn" style="border-color:${accent};color:${accent}">${escapeHtml(tr.memSaveAnyway)}</button>
+                  </div>
+                `;
+                saveBtn.disabled = true;
+                document.getElementById('m-replace-btn').onclick = () => commitMemory(top.existingItem);
+                document.getElementById('m-anyway-btn').onclick = () => commitMemory(null);
+                return;
+              }
+              commitMemory(null);
             };
           });
         };

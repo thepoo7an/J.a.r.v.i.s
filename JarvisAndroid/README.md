@@ -1,28 +1,40 @@
-# JarvisAndroid — Native Android (`com.jarvis.assistant`)
+# JarvisAndroid — Icy Native Android (`com.icy.assistant`)
 
-Independent Native Android (Kotlin + Jetpack Compose + Room v2 + Hilt + DataStore) implementation of **Jarvis — Personal AI Assistant**, featuring the **Electric Cyan Radial Arc HUD** and all 6 wired modules (`Assistant`, `Conversations`, `Capabilities`, `Publish`, `Calendar`, `Memory`).
+Native Android (**Kotlin + Jetpack Compose + Room v3 + Hilt + DataStore + MediaPipe LiteRT-LM**) source for **Icy (`آیسی`)**, featuring the **Electric Cyan Radial Arc HUD**, all 7 wired routes (`Assistant`, `Conversations`, `Capabilities`, `Publish`, `Calendar`, `Memory`, `Settings`), optional on-device LLM inference (`tasks-genai:0.10.35`, zero weights bundled), and Keystore-encrypted **Gemini Interactions API** support (`gemini-helium`).
 
-> **Environment Note (Honest Verification Status):**  
-> This project was generated inside a Node.js sandbox **without JDK, Gradle, or Android SDK installed**, so `./gradlew assembleDebug test`, Room `MigrationTestHelper` (`MIGRATION_1_2`), and physical device runs on **Nothing Phone (2a) Plus** have **not** yet been executed here. Open `JarvisAndroid/` in Android Studio Ladybug / Koala+ with JDK 17 and Android SDK 35 to sync Gradle, run unit tests, and build a fresh APK.
+> **Note on Identifiers:** Play Store `applicationId` is `com.icy.assistant` (`versionCode = 4`, `versionName = "0.4.0"`). Internal Kotlin `namespace` remains `com.jarvis.assistant` so existing imports and generated `R` references stay intact.
 
-## Current Architecture Decisions
-- **Location:** `JarvisAndroid/` (Android-only; the old web Jarvis prototype has been removed).
-- **Application ID / Namespace:** `com.jarvis.assistant`
-- **SDK Targets:** `minSdk = 26`, `compileSdk = 35`, `targetSdk = 35`.
-- **UI Direction:** Deep OLED (`#040812`) + **Electric Cyan Radial Arc HUD** (`#00E5FF`) rendered natively at 60fps in Jetpack Compose `Canvas` (`JarvisRadialHud.kt`). All 6 routes in `MainActivity.kt` are wired to real screens (zero `ModulePlaceholder` stubs remain).
-- **Cloud Transport:** Swappable `LanguageModelProvider` interface with BYOM failover router; user API keys stored exclusively inside **Android Keystore (`AES-256-GCM`)**, never in Room or DataStore.
-- **Independence:** 100% independently authored; zero dependency on `judejulius/jarvis` or `AnaaySampat/jarvis`.
+## Quick Build (Android Studio / Gradle)
+
+- **SDK Targets:** `minSdk = 26`, `compileSdk = 35`, `targetSdk = 35`, JDK 17.
+- **Unit tests (`:core-domain`, 30 `@Test`s):**
+  ```bash
+  ./gradlew :core-domain:test
+  ```
+- **Debug APK:**
+  ```bash
+  ./gradlew :app:assembleDebug
+  ```
+- **Optional Signed Release APK:**
+  Copy `keystore.properties.example` to `keystore.properties` (gitignored) and fill in your local keystore path and passwords, or pass `ICY_KEYSTORE_PATH`, `ICY_KEYSTORE_PASSWORD`, `ICY_KEY_ALIAS`, and `ICY_KEY_PASSWORD` via environment variables (used automatically by `.github/workflows/android-ci.yml`).
 
 ## Module Structure
-- `:core-model` — Pure Kotlin domain models, enums (`RiskLevel`, `RouterMode`, `HudCoreState`), agent task models (`TaskPlan`, `TaskStep`, `ConversationBubble`), and interface contracts (`LanguageModelProvider`, `SpeechToTextProvider`, `TextToSpeechProvider`, `WakeWordProvider`, `AssistantTool`, `DeviceAction`, `MemoryRepository`, `AutomationEngine`).
-- `:core-domain` — Pure Kotlin engines & use cases: `JarvisOrchestrator`, `MemorySearchEngine` (BM25 + Persian digit normalization + FTS query builder), `TaskPlanner`, `ConsentPolicyEngine`, `ProviderFailoverRouter`, and `PublishUseCases` + unit tests (`JarvisOrchestratorTest`, `PublishUseCasesTest`, `JarvisInspirationEnginesTest`).
-- `:core-database` — Room v2 (`JarvisDatabase`, `exportSchema = true`, `MIGRATION_1_2`, no destructive migration) including `MemoryItemFtsEntity` (`@Fts4`), `ConversationDao`, and `ContentAndPublishDao`. `publish_history` intentionally omits `CASCADE` delete so history survives soft archival.
-- `:app` — All 6 Jetpack Compose screens (`AssistantDashboardScreen`, `ConversationsScreen`, `CapabilitiesScreen`, `PublishScreen`, `CalendarScreen`, `MemoryVaultScreen`), `JarvisRadialHud`, `HudComponents`, Hilt `AppModule`, `KeystoreVault`, `JarvisPreferences`, `DeviceTelemetryMonitor`, `ConsentLeaseManager`, `ReminderAlarmScheduler` (with `cancel()`), `BootRescheduleReceiver`, `VoiceForegroundService`, `AndroidTtsProvider`, double-gated `JarvisAccessibilityService` & `JarvisNotificationListenerService`, and bilingual EN/FA resources (67/67 key parity).
-- `spikes/` — Isolated hardware evaluations (`llm-eval/`, `voice-eval/`) kept outside the main app graph.
 
-## Next Steps in Android Studio
-1. Open `JarvisAndroid/` and let Gradle sync (`libs.versions.toml`).
-2. Run `./gradlew :core-domain:test` and `MigrationTestHelper` verification for `MIGRATION_1_2`.
-3. Rebuild and reinstall the APK on the **Nothing Phone (2a) Plus** (replace any older Phase 0 APK that still shows `ModulePlaceholder` screens), then validate `CORE-01`–`CORE-07` from `../DEVICE_VALIDATION_PLAN.md`.
-4. Bundle offline `Vazirmatn` font files under `app/src/main/res/font/` for air-gapped Persian typography.
-5. Run the isolated hardware spikes under `spikes/llm-eval/` and `spikes/voice-eval/` on physical hardware.
+- `:core-model` — Pure Kotlin domain models, enums (`AssistantTone`, `RouterMode`, risk levels), and provider contracts.
+- `:core-domain` — Pure Kotlin engines & use cases: `JarvisOrchestrator`, `MemorySearchEngine` (BM25 + Persian digit normalization), `MemoryIntelligence` (TTL expiration, FA/EN duplicate & conflict detection, compaction), `OnDeviceModelPolicy`, `PersonaPolicy`, `TaskPlanner`, `ConsentPolicyEngine`, `ProviderFailoverRouter`, and `PublishUseCases` + JUnit tests.
+- `:core-database` — Room v3 (`JarvisDatabase`, `exportSchema = true`, `MIGRATION_1_2` FTS4 sync triggers + `MIGRATION_2_3` for `expires_at_epoch_ms`, no destructive migration).
+- `:app` — All 7 Jetpack Compose screens, `LocalOnDeviceModelProvider` (MediaPipe `LlmInference`), `GeminiLanguageModelProvider`, `BiometricGate`, `KeystoreVault` (`AES-256-GCM`), `VoiceForegroundService`, `AndroidTtsProvider`, `JarvisWidgetProvider`, `JarvisQuickSettingsTileService`, `ReminderAlarmScheduler`, `BootRescheduleReceiver`, adaptive icons, and **152/152** EN/FA `strings.xml` entries.
+- `spikes/` — Isolated hardware evaluations (`llm-eval/`, `voice-eval/`).
+
+## Release Optimizations
+
+- R8 minification (`isMinifyEnabled = true`) & resource shrinking (`isShrinkResources = true`).
+- `localeFilters += listOf("en", "fa")`.
+- Safe `packaging.resources.excludes` for duplicate metadata/license notices.
+- Zero LLM model weights bundled inside the APK (imported via Android SAF `OpenDocument` into `filesDir/models/`).
+
+## Next Steps on Physical Hardware
+
+1. Run `./gradlew :core-domain:test` and Room `MigrationTestHelper` (`MIGRATION_1_2`, `MIGRATION_2_3`).
+2. Install on a physical Android device, grant `RECORD_AUDIO`, test `OFFLINE / AUTO / ONLINE` switching, and run the validation cases in `../DEVICE_VALIDATION_PLAN.md`.
+3. Optionally bundle `Vazirmatn` font files under `app/src/main/res/font/` for fully air-gapped Persian typography.

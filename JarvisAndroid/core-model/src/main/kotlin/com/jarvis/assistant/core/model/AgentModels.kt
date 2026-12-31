@@ -144,4 +144,8 @@ data class ConversationBubble(
     val latencyMs: Long? = null,
     val taskPlan: TaskPlan? = null,
     val retrievedMemoryTopics: List<String> = emptyList(),
+    val sources: List<ResearchSource> = emptyList(),
+    val groundingStatus: GroundingStatus? = null,
+    val isVision: Boolean = false,
+    val suggestedTitle: String? = null,
 )

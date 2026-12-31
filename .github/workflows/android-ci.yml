@@ -38,3 +38,95 @@ jobs:
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace
+
+      - name: Prepare optional release signing keystore
+        env:
+          ICY_KEYSTORE_BASE64: ${{ secrets.ICY_KEYSTORE_BASE64 }}
+          ICY_KEYSTORE_PASSWORD: ${{ secrets.ICY_KEYSTORE_PASSWORD }}
+          ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
+          ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ICY_KEYSTORE_BASE64" ] && [ -n "$ICY_KEYSTORE_PASSWORD" ] && [ -n "$ICY_KEY_ALIAS" ] && [ -n "$ICY_KEY_PASSWORD" ]; then
+            KEYSTORE_OUT="$RUNNER_TEMP/icy-release.jks"
+            printf '%s' "$ICY_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_OUT"
+            if [ ! -s "$KEYSTORE_OUT" ]; then
+              echo "::error::Decoded ICY_KEYSTORE_BASE64 is empty."
+              exit 1
+            fi
+            chmod 600 "$KEYSTORE_OUT"
+            echo "ICY_KEYSTORE_PATH=$KEYSTORE_OUT" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNED=true" >> "$GITHUB_ENV"
+            echo "Release signing secrets detected; building signed APK."
+          else
+            echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
+            echo "Release signing secrets not set; building unsigned APK."
+          fi
+
+      - name: Build Release APK (R8 + shrinkResources)
+        env:
+          ICY_KEYSTORE_PASSWORD: ${{ secrets.ICY_KEYSTORE_PASSWORD }}
+          ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
+          ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Clean up temporary signing keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/icy-release.jks"
+
+      - name: Report Debug vs Release APK sizes
+        run: |
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          SIGNED_APK="app/build/outputs/apk/release/app-release.apk"
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -f "$SIGNED_APK" ]; then
+            RELEASE_APK="$SIGNED_APK"
+            RELEASE_LABEL="Release (Signed, R8 + Shrink)"
+            RELEASE_FILE="app-release.apk"
+          else
+            RELEASE_APK="$UNSIGNED_APK"
+            RELEASE_LABEL="Release (Unsigned, R8 + Shrink)"
+            RELEASE_FILE="app-release-unsigned.apk"
+          fi
+          {
+            echo "## Icy APK Size Report"
+            echo "| Build Type | File | Size |"
+            echo "| :--- | :--- | ---: |"
+            if [ -f "$DEBUG_APK" ]; then
+              D_BYTES=$(stat -c%s "$DEBUG_APK")
+              D_MB=$(awk "BEGIN { printf \"%.2f MB\", $D_BYTES/1048576 }")
+              echo "| Debug | \`app-debug.apk\` | **$D_MB** ($D_BYTES B) |"
+            else
+              echo "| Debug | \`app-debug.apk\` | _not found_ |"
+            fi
+            if [ -f "$RELEASE_APK" ]; then
+              R_BYTES=$(stat -c%s "$RELEASE_APK")
+              R_MB=$(awk "BEGIN { printf \"%.2f MB\", $R_BYTES/1048576 }")
+              echo "| $RELEASE_LABEL | \`$RELEASE_FILE\` | **$R_MB** ($R_BYTES B) |"
+              if [ -n "${D_BYTES:-}" ] && [ "$D_BYTES" -gt 0 ]; then
+                SAVED=$(awk "BEGIN { printf \"%.1f%%\", (($D_BYTES-$R_BYTES)/$D_BYTES)*100 }")
+                echo ""
+                echo "**Reduction (Debug → Release):** $SAVED smaller"
+              fi
+            else
+              echo "| $RELEASE_LABEL | \`$RELEASE_FILE\` | _not found_ |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: icy-android-debug-apk
+          path: JarvisAndroid/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: icy-android-release-apk
+          path: |
+            JarvisAndroid/app/build/outputs/apk/release/app-release.apk
+            JarvisAndroid/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: warn
+          retention-days: 14
+

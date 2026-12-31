@@ -1,9 +1,11 @@
 package com.jarvis.assistant
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -41,11 +43,22 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jarvis.assistant.core.datastore.JarvisPreferences
 import com.jarvis.assistant.core.datastore.UserPreferences
+import com.jarvis.assistant.core.domain.OfflineModelReadiness
+import com.jarvis.assistant.core.model.AndroidPermissionType
+import com.jarvis.assistant.core.model.AppLocale
 import com.jarvis.assistant.core.model.HudCoreState
 import com.jarvis.assistant.core.model.MemoryRepository
+import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.data.AgentActivityTracker
+import com.jarvis.assistant.data.PublishRepository
+import com.jarvis.assistant.data.ReminderRepository
+import com.jarvis.assistant.platform.ai.LocalOnDeviceModelProvider
 import com.jarvis.assistant.platform.device.OsPermissionChecker
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
+import com.jarvis.assistant.platform.voice.AndroidTtsProvider
+import com.jarvis.assistant.platform.voice.VoiceCaptureState
+import com.jarvis.assistant.platform.voice.VoiceForegroundService
+import com.jarvis.assistant.platform.widget.JarvisWidgetUpdater
 import com.jarvis.assistant.ui.assistant.AssistantDashboardScreen
 import com.jarvis.assistant.ui.calendar.CalendarScreen
 import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
@@ -79,23 +92,100 @@ private data class HudNavItem(
 class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: JarvisPreferences
     @Inject lateinit var memoryRepository: MemoryRepository
+    @Inject lateinit var reminderRepository: ReminderRepository
+    @Inject lateinit var publishRepository: PublishRepository
+    @Inject lateinit var ttsProvider: AndroidTtsProvider
     @Inject lateinit var osPermissionChecker: OsPermissionChecker
     @Inject lateinit var telemetryMonitor: DeviceTelemetryMonitor
     @Inject lateinit var activityTracker: AgentActivityTracker
+    @Inject lateinit var localOnDeviceProvider: LocalOnDeviceModelProvider
+
+    private var launchVoiceRequested = mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getStringExtra(JarvisWidgetUpdater.EXTRA_LAUNCH_ACTION) == JarvisWidgetUpdater.ACTION_VOICE) {
+            launchVoiceRequested.value = true
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.getStringExtra(JarvisWidgetUpdater.EXTRA_LAUNCH_ACTION) == JarvisWidgetUpdater.ACTION_VOICE) {
+            launchVoiceRequested.value = true
+        }
         enableEdgeToEdge()
         setContent {
             JarvisTheme {
                 val prefs by preferences.preferencesFlow.collectAsState(initial = UserPreferences())
                 val memories by memoryRepository.observeAll(null).collectAsState(initial = emptyList())
+                val reminders by reminderRepository.reminders.collectAsState(initial = emptyList())
+                val schedules by publishRepository.schedules.collectAsState(initial = emptyList())
                 val activities by activityTracker.events.collectAsState()
                 var telemetry by remember { mutableStateOf(telemetryMonitor.capture()) }
                 val scope = rememberCoroutineScope()
                 val navController = rememberNavController()
+                val isCapturingVoice by VoiceCaptureState.isCapturing.collectAsState()
+                val audioLevel by VoiceCaptureState.rmsLevel.collectAsState()
                 var hudState by remember { mutableStateOf(HudCoreState.IDLE) }
                 var pendingCommand by remember { mutableStateOf<String?>(null) }
+                var offlineReadiness by remember { mutableStateOf(OfflineModelReadiness.NOT_INSTALLED) }
+                var offlineStatusText by remember { mutableStateOf("") }
+
+                LaunchedEffect(
+                    prefs.offlineModelEnabled,
+                    prefs.offlineModelPath,
+                    prefs.offlineModelSizeBytes,
+                    prefs.offlineModelProfileId,
+                ) {
+                    offlineReadiness = localOnDeviceProvider.currentReadiness()
+                }
+
+                val shouldAutoStartVoice by launchVoiceRequested
+
+                LaunchedEffect(isCapturingVoice) {
+                    if (!isCapturingVoice && hudState == HudCoreState.LISTENING) {
+                        hudState = HudCoreState.IDLE
+                    } else if (isCapturingVoice && hudState == HudCoreState.IDLE) {
+                        hudState = HudCoreState.LISTENING
+                    }
+                }
+
+                val nowSnapshot = System.currentTimeMillis()
+                val dueRemindersCount = reminders.count {
+                    !it.isCompleted && it.triggerAtEpochMs <= nowSnapshot + 24 * 3_600_000L
+                }
+                val upcomingSchedulesCount = schedules.count {
+                    it.scheduledAtEpochMs in (nowSnapshot - 3_600_000L)..(nowSnapshot + 72 * 3_600_000L)
+                }
+                val consentedMemoryCount = memories.count {
+                    it.consentGranted && (it.expiresAtEpochMs == null || it.expiresAtEpochMs > nowSnapshot)
+                }
+
+                LaunchedEffect(dueRemindersCount, upcomingSchedulesCount, consentedMemoryCount) {
+                    JarvisWidgetUpdater.updateStats(
+                        context = this@MainActivity,
+                        dueReminders = dueRemindersCount,
+                        upcomingSchedules = upcomingSchedulesCount,
+                        consentedMemories = consentedMemoryCount,
+                    )
+                }
+
+                LaunchedEffect(shouldAutoStartVoice) {
+                    if (shouldAutoStartVoice) {
+                        launchVoiceRequested.value = false
+                        ttsProvider.stopImmediately()
+                        val hasMic = AndroidPermissionType.RECORD_AUDIO in osPermissionChecker.getGrantedPermissions()
+                        if (hasMic) {
+                            val startIntent = Intent(this@MainActivity, VoiceForegroundService::class.java).apply {
+                                action = VoiceForegroundService.ACTION_START
+                            }
+                            ContextCompat.startForegroundService(this@MainActivity, startIntent)
+                            hudState = HudCoreState.LISTENING
+                        }
+                    }
+                }
 
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route ?: JarvisRoutes.ASSISTANT
@@ -169,24 +259,61 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.padding(innerPadding),
                         ) {
                             composable(JarvisRoutes.ASSISTANT) {
+                                val geminiConfigured = prefs.hasGeminiApiKey || prefs.geminiBackendUrl.isNotBlank()
+                                val modelLabel = when {
+                                    prefs.routerMode != RouterMode.OFFLINE && geminiConfigured ->
+                                        "Gemini (${prefs.geminiModelId})"
+                                    offlineReadiness == OfflineModelReadiness.READY ->
+                                        "Icy Local (${prefs.offlineModelName.substringBeforeLast('.')})"
+                                    else -> "Local Rule Engine"
+                                }
                                 AssistantDashboardScreen(
                                     routerMode = prefs.routerMode,
                                     hudState = hudState,
-                                    activeModelLabel = "Local Rule Engine",
+                                    activeModelLabel = modelLabel,
                                     memoryCount = memories.size,
+                                    audioLevel = audioLevel,
+                                    dueRemindersCount = dueRemindersCount,
+                                    upcomingSchedulesCount = upcomingSchedulesCount,
+                                    consentedMemoryCount = consentedMemoryCount,
                                     telemetry = telemetry,
                                     latestActivity = activities.firstOrNull(),
                                     onSelectMode = { mode ->
                                         scope.launch { preferences.setRouterMode(mode) }
                                     },
                                     onActivateVoice = {
-                                        hudState = if (hudState == HudCoreState.LISTENING) {
-                                            HudCoreState.IDLE
+                                        // Instant Barge-in: halt any active TTS playback before starting or stopping voice capture.
+                                        ttsProvider.stopImmediately()
+                                        if (hudState == HudCoreState.LISTENING || isCapturingVoice) {
+                                            val stopIntent = Intent(this@MainActivity, VoiceForegroundService::class.java).apply {
+                                                action = VoiceForegroundService.ACTION_STOP
+                                            }
+                                            startService(stopIntent)
+                                            hudState = HudCoreState.IDLE
                                         } else {
-                                            HudCoreState.LISTENING
+                                            val hasMic = AndroidPermissionType.RECORD_AUDIO in osPermissionChecker.getGrantedPermissions()
+                                            if (hasMic) {
+                                                val startIntent = Intent(this@MainActivity, VoiceForegroundService::class.java).apply {
+                                                    action = VoiceForegroundService.ACTION_START
+                                                }
+                                                ContextCompat.startForegroundService(this@MainActivity, startIntent)
+                                                hudState = HudCoreState.LISTENING
+                                            } else {
+                                                navigateToTab(JarvisRoutes.SETTINGS)
+                                            }
+                                        }
+                                    },
+                                    onSpeakBrief = { text ->
+                                        scope.launch {
+                                            hudState = HudCoreState.SPEAKING
+                                            ttsProvider.speak(text, prefs.locale.tag, prefs.ttsSpeechRate, 0.85f)
+                                            if (!isCapturingVoice) {
+                                                hudState = HudCoreState.IDLE
+                                            }
                                         }
                                     },
                                     onSubmitCommand = { text ->
+                                        ttsProvider.stopImmediately()
                                         pendingCommand = text
                                         hudState = HudCoreState.THINKING
                                         navigateToTab(JarvisRoutes.CONVERSATIONS)
@@ -199,6 +326,7 @@ class MainActivity : ComponentActivity() {
                             composable(JarvisRoutes.CONVERSATIONS) {
                                 ConversationsScreen(
                                     initialPrompt = pendingCommand,
+                                    biometricGateEnabled = prefs.biometricGateEnabled,
                                     onConsumeInitialPrompt = {
                                         pendingCommand = null
                                         hudState = HudCoreState.IDLE
@@ -235,6 +363,85 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onToggleCloudConsent = { enabled ->
                                         scope.launch { preferences.setCloudConsentForSensitive(enabled) }
+                                    },
+                                    onToggleBiometricGate = { enabled ->
+                                        scope.launch { preferences.setBiometricGateEnabled(enabled) }
+                                    },
+                                    onSelectAssistantTone = { tone ->
+                                        scope.launch { preferences.setAssistantTone(tone) }
+                                    },
+                                    onSelectTtsRate = { rate ->
+                                        scope.launch { preferences.setTtsSpeechRate(rate) }
+                                    },
+                                    onToggleQuietHours = { enabled ->
+                                        scope.launch { preferences.setQuietHoursEnabled(enabled) }
+                                    },
+                                    onChangeQuietHoursWindow = { start, end ->
+                                        scope.launch { preferences.setQuietHoursWindow(start, end) }
+                                    },
+                                    onTestVoice = { rate ->
+                                        scope.launch {
+                                            val sample = if (prefs.locale == AppLocale.PERSIAN) {
+                                                "سلام، این سرعت و صدای فعلی آیسی است."
+                                            } else {
+                                                "Hello, this is your current Icy voice speed."
+                                            }
+                                            ttsProvider.speak(sample, prefs.locale.tag, rate, 0.85f)
+                                        }
+                                    },
+                                    offlineModelReadiness = offlineReadiness,
+                                    offlineModelStatusText = offlineStatusText,
+                                    onToggleOfflineModel = { enabled ->
+                                        scope.launch {
+                                            preferences.setOfflineModelEnabled(enabled)
+                                            offlineReadiness = localOnDeviceProvider.currentReadiness()
+                                        }
+                                    },
+                                    onSelectOfflineProfile = { profileId ->
+                                        scope.launch {
+                                            preferences.setOfflineModelProfileId(profileId)
+                                            offlineReadiness = localOnDeviceProvider.currentReadiness()
+                                        }
+                                    },
+                                    onImportOfflineModel = { uri, fileName ->
+                                        scope.launch {
+                                            offlineStatusText = if (prefs.locale == AppLocale.PERSIAN) "در حال کپی امن مدل..." else "Importing model..."
+                                            val res = localOnDeviceProvider.importModelFromUri(uri, fileName)
+                                            offlineReadiness = localOnDeviceProvider.currentReadiness()
+                                            offlineStatusText = res.fold(
+                                                onSuccess = { name -> "Imported: $name" },
+                                                onFailure = { err -> err.message ?: "Import failed" },
+                                            )
+                                        }
+                                    },
+                                    onBenchmarkOfflineModel = {
+                                        scope.launch {
+                                            offlineStatusText = if (prefs.locale == AppLocale.PERSIAN) "در حال تست سرعت..." else "Running speed check..."
+                                            val res = localOnDeviceProvider.benchmarkQuick(prefs.locale == AppLocale.PERSIAN)
+                                            offlineStatusText = res.fold(
+                                                onSuccess = { b -> "${b.latencyMs}ms · ~${String.format(java.util.Locale.US, "%.1f", b.estimatedTokensPerSec)} tok/s" },
+                                                onFailure = { err -> err.message ?: "Benchmark failed" },
+                                            )
+                                        }
+                                    },
+                                    onRemoveOfflineModel = {
+                                        scope.launch {
+                                            localOnDeviceProvider.removeImportedModel()
+                                            offlineReadiness = localOnDeviceProvider.currentReadiness()
+                                            offlineStatusText = if (prefs.locale == AppLocale.PERSIAN) "مدل محلی حذف شد" else "Offline model removed"
+                                        }
+                                    },
+                                    onSaveGeminiKey = { rawKey ->
+                                        scope.launch { preferences.saveGeminiApiKey(rawKey) }
+                                    },
+                                    onClearGeminiKey = {
+                                        scope.launch { preferences.clearGeminiApiKey() }
+                                    },
+                                    onSaveGeminiModel = { modelId ->
+                                        scope.launch { preferences.setGeminiModelId(modelId) }
+                                    },
+                                    onSaveGeminiBackendUrl = { url ->
+                                        scope.launch { preferences.setGeminiBackendUrl(url) }
                                     },
                                     onBack = { navController.popBackStack() },
                                 )

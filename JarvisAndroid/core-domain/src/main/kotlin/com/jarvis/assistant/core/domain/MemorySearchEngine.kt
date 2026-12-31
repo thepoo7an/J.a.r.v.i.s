@@ -37,9 +37,14 @@ object MemorySearchEngine {
         candidates: List<MemoryItem>,
         allowedLayers: Set<MemoryLayer> = MemoryLayer.entries.toSet(),
         limit: Int = 5,
+        nowEpochMs: Long? = null,
     ): List<MemoryItem> {
         val queryTerms = tokenize(query).distinct()
-        val eligible = candidates.filter { it.consentGranted && it.layer in allowedLayers }
+        val eligible = candidates.filter { item ->
+            item.consentGranted &&
+                item.layer in allowedLayers &&
+                (nowEpochMs == null || !MemoryIntelligence.isExpired(item, nowEpochMs))
+        }
         if (eligible.isEmpty() || queryTerms.isEmpty()) return emptyList()
 
         val tokenizedDocs = eligible.map { item ->

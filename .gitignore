@@ -6,3 +6,17 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android secrets, signing keystores, and local config
+*.jks
+*.keystore
+keystore.properties
+local.properties
+JarvisAndroid/keystore.properties
+JarvisAndroid/local.properties
+JarvisAndroid/.gradle/
+JarvisAndroid/**/build/
+*.apk
+*.aab
+google-services.json
+

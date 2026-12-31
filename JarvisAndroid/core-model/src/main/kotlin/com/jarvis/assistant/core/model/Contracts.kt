@@ -140,6 +140,7 @@ interface MemoryRepository {
     suspend fun delete(id: String): Result<Unit>
     suspend fun searchConsented(query: String, layers: Set<MemoryLayer> = MemoryLayer.entries.toSet(), limit: Int = 3): List<MemoryItem>
     suspend fun clearLayer(layer: MemoryLayer): Result<Unit>
+    suspend fun purgeExpired(nowEpochMs: Long): Result<Int> = Result.success(0)
 }
 
 interface AutomationEngine {
