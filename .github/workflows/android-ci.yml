@@ -138,14 +138,19 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          echo "=== tail of gradle log (as annotations) ==="
+          echo "=== What-went-wrong section (as annotations) ==="
           if [ -f "$RUNNER_TEMP/gradle-build.log" ]; then
-            tail -n 80 "$RUNNER_TEMP/gradle-build.log" | while IFS= read -r line; do
+            awk '/What went wrong/{flag=1} /Exception is:|BUILD FAILED|\* Try:/{print; flag=0} flag' "$RUNNER_TEMP/gradle-build.log" | head -40 | while IFS= read -r line; do
               safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300 | sed 's/%/%25/g')
-              if [ -z "$safe" ]; then safe="(blank)"; fi
+              [ -z "$safe" ] && safe="(blank)"
               echo "::error::${safe}"
             done
-          else
-            echo "::error::no gradle log captured"
+          fi
+          echo "=== causes ==="
+          if [ -f "$RUNNER_TEMP/gradle-build.log" ]; then
+            grep -n -E 'Caused by|What went wrong|Execution failed|minifyRelease|R8 |proguard|OutOfMemory|heap space|Keytool|Signing|signature' "$RUNNER_TEMP/gradle-build.log" | head -40 | while IFS= read -r line; do
+              safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300 | sed 's/%/%25/g')
+              echo "::error::${safe}"
+            done
           fi
 
