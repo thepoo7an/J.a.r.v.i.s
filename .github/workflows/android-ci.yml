@@ -10,6 +10,7 @@ on:
     paths:
       - "JarvisAndroid/**"
       - ".github/workflows/android-ci.yml"
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -34,10 +35,12 @@ jobs:
           gradle-version: "8.10.2"
 
       - name: Run pure Kotlin domain unit tests
-        run: gradle :core-domain:test --stacktrace
+        shell: bash
+        run: gradle :core-domain:test --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --stacktrace
+        shell: bash
+        run: gradle :app:assembleDebug --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
       - name: Prepare optional release signing keystore
         env:
@@ -67,7 +70,8 @@ jobs:
           ICY_KEYSTORE_PASSWORD: ${{ secrets.ICY_KEYSTORE_PASSWORD }}
           ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
           ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --stacktrace
+        shell: bash
+        run: gradle :app:assembleRelease --stacktrace --info 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
       - name: Clean up temporary signing keystore
         if: always()
@@ -129,4 +133,32 @@ jobs:
             JarvisAndroid/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload gradle failure log artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-failure-log
+          path: ${{ runner.temp }}/gradle-build.log
+          retention-days: 7
+
+      - name: Dump gradle failure lines (annotations)
+        if: failure()
+        shell: bash
+        run: |
+          echo "=== What-went-wrong section (as annotations) ==="
+          if [ -f "$RUNNER_TEMP/gradle-build.log" ]; then
+            awk '/What went wrong/{flag=1} /Exception is:|BUILD FAILED|\* Try:/{print; flag=0} flag' "$RUNNER_TEMP/gradle-build.log" | head -40 | while IFS= read -r line; do
+              safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300 | sed 's/%/%25/g')
+              [ -z "$safe" ] && safe="(blank)"
+              echo "::error::${safe}"
+            done
+          fi
+          echo "=== causes ==="
+          if [ -f "$RUNNER_TEMP/gradle-build.log" ]; then
+            grep -n -i -E 'missing|keep|assumenosideeffects|unreachable|rule|error|exception|fail|warn|r8' "$RUNNER_TEMP/gradle-build.log" | head -70 | while IFS= read -r line; do
+              safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300 | sed 's/%/%25/g')
+              echo "::error::${safe}"
+            done
+          fi
 

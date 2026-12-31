@@ -158,6 +158,8 @@ npm start
 
    Without those secrets, CI still succeeds and uploads an **unsigned** Release APK alongside the Debug vs. Release size comparison summary.
 
+   Losing or changing the signing key breaks future update installs (signature mismatch → Android refuses to update). Keep the keystore backed up outside the repo; secrets in CI are the only store.
+
 ---
 
 ## Honest Verification Status
@@ -176,6 +178,7 @@ Transparency matters:
 - [x] Hybrid `OFFLINE / AUTO / ONLINE` failover router + L0–L4 risk gates + BiometricGate + Kill Switch
 - [x] Persona (`CONCISE` / `FRIENDLY` / `ANALYTICAL`), TTS speed & Quiet Hours
 - [x] Secret-ready GitHub Actions CI with automated Debug vs. Release APK size report
+- [x] In-app update check & install from GitHub Releases (anonymous, read-only; system installer prompts every time) — on-device install still **Pending** (DEVICE_VALIDATION_PLAN `UPD-01`)
 - [ ] Offline Persian STT spike integration (`sherpa-onnx` / Whisper tiny)
 - [ ] Bundled offline `Vazirmatn` font assets in `res/font/`
 - [ ] First signed GitHub Release APK & F-Droid / Play Store metadata

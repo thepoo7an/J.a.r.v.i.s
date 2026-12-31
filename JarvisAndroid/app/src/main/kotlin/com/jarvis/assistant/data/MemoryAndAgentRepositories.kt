@@ -7,6 +7,7 @@ import com.jarvis.assistant.core.database.MemoryItemEntity
 import com.jarvis.assistant.core.domain.ConsentPolicyEngine
 import com.jarvis.assistant.core.domain.MemoryIntelligence
 import com.jarvis.assistant.core.domain.MemorySearchEngine
+import com.jarvis.assistant.core.domain.SemanticRetriever
 import com.jarvis.assistant.core.model.ActionLogRecord
 import com.jarvis.assistant.core.model.AgentActivityEvent
 import com.jarvis.assistant.core.model.AgentActivityPhase
@@ -27,7 +28,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Room-backed MemoryRepository using FTS4 pre-filtering + pure Kotlin BM25 ranking.
+ * Room-backed MemoryRepository using FTS4 pre-filtering, pure Kotlin BM25 ranking,
+ * plus a local char n-gram semantic re-rank (RRF fusion).
  * Always enforces consentGranted == true before surfacing any item to the orchestrator.
  */
 @Singleton
@@ -71,12 +73,11 @@ class RoomMemoryRepository @Inject constructor(
         }.map { it.toDomain() }
             .let { MemoryIntelligence.filterActive(it, now) }
 
-        return MemorySearchEngine.rankBm25(
+        return SemanticRetriever.rankHybrid(
             query = query,
             candidates = candidates,
             allowedLayers = layers,
             limit = limit,
-            nowEpochMs = now,
         )
     }
 

@@ -43,6 +43,10 @@ data class UserPreferences(
     val offlineModelName: String = "",
     val offlineModelSizeBytes: Long = 0L,
     val offlineModelProfileId: String = OnDeviceModelPolicy.DEFAULT_PROFILE_ID,
+    /** In-app update check against public GitHub Releases (anonymous, read-only). */
+    val autoUpdateCheckEnabled: Boolean = true,
+    val updateDismissedTag: String? = null,
+    val updateLastCheckMs: Long = 0L,
 )
 
 @Singleton
@@ -70,6 +74,9 @@ class JarvisPreferences @Inject constructor(
         val OFFLINE_MODEL_NAME = stringPreferencesKey("offline_model_name")
         val OFFLINE_MODEL_SIZE_BYTES = longPreferencesKey("offline_model_size_bytes")
         val OFFLINE_MODEL_PROFILE_ID = stringPreferencesKey("offline_model_profile_id")
+        val AUTO_UPDATE_CHECK = booleanPreferencesKey("update_auto_check_enabled")
+        val UPDATE_DISMISSED = stringPreferencesKey("update_dismissed_tag")
+        val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check_ms")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.jarvisDataStore.data.map { prefs ->
@@ -100,6 +107,9 @@ class JarvisPreferences @Inject constructor(
             offlineModelSizeBytes = prefs[Keys.OFFLINE_MODEL_SIZE_BYTES] ?: 0L,
             offlineModelProfileId = prefs[Keys.OFFLINE_MODEL_PROFILE_ID]?.takeIf { it.isNotBlank() }
                 ?: OnDeviceModelPolicy.DEFAULT_PROFILE_ID,
+            autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+            updateDismissedTag = prefs[Keys.UPDATE_DISMISSED],
+            updateLastCheckMs = prefs[Keys.UPDATE_LAST_CHECK] ?: 0L,
         )
     }
 
@@ -153,6 +163,20 @@ class JarvisPreferences @Inject constructor(
     suspend fun setOfflineModelProfileId(profileId: String) {
         val valid = OnDeviceModelPolicy.profileById(profileId).id
         context.jarvisDataStore.edit { it[Keys.OFFLINE_MODEL_PROFILE_ID] = valid }
+    }
+
+    suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) {
+        context.jarvisDataStore.edit { it[Keys.AUTO_UPDATE_CHECK] = enabled }
+    }
+
+    suspend fun setUpdateDismissedTag(tag: String?) {
+        context.jarvisDataStore.edit { prefs ->
+            if (tag == null) prefs.remove(Keys.UPDATE_DISMISSED) else prefs[Keys.UPDATE_DISMISSED] = tag
+        }
+    }
+
+    suspend fun setUpdateLastCheckMs(epochMs: Long) {
+        context.jarvisDataStore.edit { it[Keys.UPDATE_LAST_CHECK] = epochMs }
     }
 
     suspend fun saveOfflineModel(path: String, name: String, sizeBytes: Long) {
