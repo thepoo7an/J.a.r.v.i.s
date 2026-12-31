@@ -86,13 +86,54 @@ jobs:
             exit 1
           fi
           chmod 600 "$KEYSTORE_OUT"
+          export STORE_PASS
+
+          # Resolve the real private-key alias inside the keystore. A secret
+          # alias that does not exist in the keystore made :app:packageRelease
+          # fail with "No key with alias ... found" (v0.4.0 runs).
+          if ! LISTING=$(keytool -list -v -keystore "$KEYSTORE_OUT" -storepass:env STORE_PASS 2>&1); then
+            echo "::error::keytool could not open the keystore (wrong store password or corrupt base64)."
+            printf '%s\n' "$LISTING" | grep -i "keytool error" | head -3 || true
+            exit 1
+          fi
+          ALIASES=$(printf '%s\n' "$LISTING" | awk -F': ' '/^Alias name:/{a=$2} /^Entry type: PrivateKeyEntry/{print a}')
+          if [ -z "$ALIASES" ]; then
+            echo "::error::Keystore contains no PrivateKeyEntry — cannot sign."
+            exit 1
+          fi
+          COUNT=$(printf '%s\n' "$ALIASES" | grep -c .)
+          if printf '%s\n' "$ALIASES" | grep -Fxq -- "$KEY_ALIAS"; then
+            echo "Configured key alias found in keystore."
+          elif MATCH=$(printf '%s\n' "$ALIASES" | grep -Fxi -- "$KEY_ALIAS" | head -1) && [ -n "$MATCH" ]; then
+            echo "::warning::Key alias matched case-insensitively; using the keystore's spelling."
+            KEY_ALIAS="$MATCH"
+          elif [ "$COUNT" -eq 1 ]; then
+            echo "::warning::Configured key alias is not in the keystore; using its only private key alias '$ALIASES'. Update the *_KEY_ALIAS secret to match."
+            KEY_ALIAS="$ALIASES"
+          else
+            echo "::error::Configured key alias is not in the keystore. Private key aliases present:"
+            printf '%s\n' "$ALIASES"
+            exit 1
+          fi
+
+          # Verify the key password; PKCS12 keystores use the store password for keys.
+          export KEY_PASS
+          if ! keytool -certreq -keystore "$KEYSTORE_OUT" -storepass:env STORE_PASS -alias "$KEY_ALIAS" -keypass:env KEY_PASS -file /dev/null >/dev/null 2>&1; then
+            if keytool -certreq -keystore "$KEYSTORE_OUT" -storepass:env STORE_PASS -alias "$KEY_ALIAS" -keypass:env STORE_PASS -file /dev/null >/dev/null 2>&1; then
+              echo "::warning::Key password secret did not unlock the key; the store password does (PKCS12). Using it."
+              KEY_PASS="$STORE_PASS"
+            else
+              echo "::error::Neither the key password nor the store password unlocks key alias '$KEY_ALIAS'."
+              exit 1
+            fi
+          fi
+
           {
             echo "ICY_KEYSTORE_PATH=$KEYSTORE_OUT"
             echo "ICY_KEYSTORE_PASSWORD=$STORE_PASS"
             echo "ICY_KEY_ALIAS=$KEY_ALIAS"
             echo "ICY_KEY_PASSWORD=$KEY_PASS"
           } >> "$GITHUB_ENV"
-          export STORE_PASS
           echo "Signing certificate (alias $KEY_ALIAS):"
           keytool -list -keystore "$KEYSTORE_OUT" -storepass:env STORE_PASS -alias "$KEY_ALIAS" -v | grep -E "Alias name|SHA256|SHA-256|Valid" || true
 
