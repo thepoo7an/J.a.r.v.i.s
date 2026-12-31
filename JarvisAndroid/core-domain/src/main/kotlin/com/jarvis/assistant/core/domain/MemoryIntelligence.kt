@@ -225,6 +225,8 @@ object MemoryIntelligence {
         val normalized = JarvisOrchestrator.normalizeDigits(text)
             .lowercase()
             .replace("\u200c", "")
+            // Strip apostrophes so contractions survive tokenization ("don't" -> "dont").
+            .replace(Regex("['\u2018\u2019\u02bb]"), "")
         val rawTokens = normalized.split(Regex("[\\s،,.:;!?()\\[\\]{}\"']+")).filter { it.isNotEmpty() }
         return rawTokens.any { token ->
             token in negationTokens || (token.startsWith("نمی") && token.length >= 5)
@@ -235,6 +237,8 @@ object MemoryIntelligence {
         val normalized = JarvisOrchestrator.normalizeDigits(text)
             .lowercase()
             .replace("\u200c", "")
+            // Strip apostrophes so contractions survive tokenization ("don't" -> "dont").
+            .replace(Regex("['\u2018\u2019\u02bb]"), "")
         val rawTokens = normalized.split(Regex("[\\s،,.:;!?()\\[\\]{}\"']+")).filter { it.isNotEmpty() }
         val hasPos = rawTokens.any { it in positivePreferenceTokens }
         val hasNeg = rawTokens.any { it in negativePreferenceTokens }
