@@ -48,6 +48,7 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "0.4.0"
+        resourceConfigurations += listOf("en", "fa")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -78,10 +79,6 @@ android {
                 "proguard-rules.pro",
             )
         }
-    }
-
-    androidResources {
-        localeFilters += listOf("en", "fa")
     }
 
     compileOptions {
