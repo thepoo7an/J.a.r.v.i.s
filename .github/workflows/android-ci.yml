@@ -35,26 +35,33 @@ jobs:
           gradle-version: "8.10.2"
 
       - name: Run pure Kotlin domain unit tests
-        run: gradle :core-domain:test --stacktrace
+        shell: bash
+        run: gradle :core-domain:test --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-test.log"
 
       - name: Dump failing unit test reports (annotations)
         if: failure()
         shell: bash
         run: |
-          echo "=== failing/error test result XMLs ==="
+          echo "=== compiler/test lines from gradle log ==="
+          if [ -f "$RUNNER_TEMP/gradle-test.log" ]; then
+            grep -n -E '^(e:|w: )|error:|FAILED|failed|Expected|expected|AssertionError|> There were failing tests' "$RUNNER_TEMP/gradle-test.log" | head -60 | while IFS= read -r line; do
+              safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-350 | sed 's/%/%25/g')
+              echo "::error::${safe}"
+            done
+            echo "----- tail of gradle log -----"
+            tail -n 120 "$RUNNER_TEMP/gradle-test.log"
+          else
+            echo "no gradle log captured"
+          fi
+          echo "=== failing test XMLs (if any) ==="
           shopt -s nullglob
-          found=0
           for f in core-domain/build/test-results/test/*.xml; do
-            if grep -l -E '<(failure|error)' "$f" >/dev/null 2>&1; then
-              found=1
-              msg=$(grep -o -E '<(failure|error)[^>]*message="[^"]*"' "$f" | head -3)
+            if grep -q -E '<(failure|error)' "$f"; then
+              msg=$(grep -o -E '<(failure|error)[^>]*message="[^"]*"' "$f" | head -2 | sed 's/%/%25/g' | cut -c1-300)
               echo "::error file=$f::${msg}"
-              echo "----- $f (tail) -----"
-              tail -c 4000 "$f"
+              tail -c 3500 "$f"
             fi
           done
-          echo "found_failures=$found"
-          ls core-domain/build/test-results/test/ 2>/dev/null || true
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace
