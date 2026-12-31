@@ -637,7 +637,7 @@ class ConversationsViewModel @Inject constructor(
                         mimeType = mimeType,
                         prompt = promptText,
                         languageHint = lang.tag,
-                        privacyPolicy = PrivacyPolicy.CLOUD_ALLOWED,
+                        privacyPolicy = PrivacyPolicy.CLOUD_WITH_CONSENT,
                     )
                 }
                 result.fold(

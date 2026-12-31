@@ -405,12 +405,15 @@ private fun MemoryHudCard(
                             text = stringResource(R.string.memory_expired_badge),
                             color = JarvisColors.DangerRose,
                         )
-                    } else if (item.expiresAtEpochMs != null) {
-                        val daysLeft = ((item.expiresAtEpochMs - nowEpochMs) / (24L * 3_600_000L)).coerceAtLeast(1L)
+                    } else {
+                        val expiry = item.expiresAtEpochMs
+                        if (expiry != null) {
+                            val daysLeft = ((expiry - nowEpochMs) / (24L * 3_600_000L)).coerceAtLeast(1L)
                         HudStatusTag(
                             text = stringResource(R.string.memory_expires_in_days, daysLeft.toInt()),
                             color = JarvisColors.AlertAmber,
                         )
+                        }
                     }
                     HudStatusTag(
                         text = item.layer.name,
