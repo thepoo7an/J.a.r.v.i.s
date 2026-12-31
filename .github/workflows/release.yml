@@ -1,7 +1,8 @@
 name: Release
 
 # Cuts a GitHub Release from main. Manual only — never runs on push.
-# Requires the four ICY_* signing secrets; refuses to cut an unsigned release.
+# Signs with ICY_* secrets; falls back to JARVIS_* (same maintainer
+# keystore, no rotation); refuses to cut an unsigned release.
 
 on:
   workflow_dispatch:
@@ -61,30 +62,42 @@ jobs:
           ICY_KEYSTORE_PASSWORD: ${{ secrets.ICY_KEYSTORE_PASSWORD }}
           ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
           ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
+          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
+          JARVIS_KEY_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
+          JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
         shell: bash
         run: |
           set -e
-          if [ -z "$ICY_KEYSTORE_BASE64" ] || [ -z "$ICY_KEYSTORE_PASSWORD" ] || [ -z "$ICY_KEY_ALIAS" ] || [ -z "$ICY_KEY_PASSWORD" ]; then
-            echo "::error::ICY_* signing secrets are not set — refusing to cut an unsigned release."
+          if [ -n "$ICY_KEYSTORE_BASE64" ] && [ -n "$ICY_KEYSTORE_PASSWORD" ] && [ -n "$ICY_KEY_ALIAS" ] && [ -n "$ICY_KEY_PASSWORD" ]; then
+            echo "Using ICY_* signing secrets."
+            STORE_B64="$ICY_KEYSTORE_BASE64"; STORE_PASS="$ICY_KEYSTORE_PASSWORD"; KEY_ALIAS="$ICY_KEY_ALIAS"; KEY_PASS="$ICY_KEY_PASSWORD"
+          elif [ -n "$JARVIS_KEYSTORE_BASE64" ] && [ -n "$JARVIS_KEYSTORE_PASSWORD" ] && [ -n "$JARVIS_KEY_ALIAS" ] && [ -n "$JARVIS_KEY_PASSWORD" ]; then
+            echo "ICY_* not set — falling back to JARVIS_* signing secrets (same maintainer keystore, no rotation)."
+            STORE_B64="$JARVIS_KEYSTORE_BASE64"; STORE_PASS="$JARVIS_KEYSTORE_PASSWORD"; KEY_ALIAS="$JARVIS_KEY_ALIAS"; KEY_PASS="$JARVIS_KEY_PASSWORD"
+          else
+            echo "::error::Neither ICY_* nor JARVIS_* signing secrets are set — refusing to cut an unsigned release."
             exit 1
           fi
           KEYSTORE_OUT="$RUNNER_TEMP/icy-release.jks"
-          printf '%s' "$ICY_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_OUT"
+          printf '%s' "$STORE_B64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_OUT"
           if [ ! -s "$KEYSTORE_OUT" ]; then
-            echo "::error::Decoded ICY_KEYSTORE_BASE64 is empty."
+            echo "::error::Decoded keystore base64 is empty."
             exit 1
           fi
           chmod 600 "$KEYSTORE_OUT"
-          echo "ICY_KEYSTORE_PATH=$KEYSTORE_OUT" >> "$GITHUB_ENV"
-          echo "Signing certificate (alias $ICY_KEY_ALIAS):"
-          keytool -list -keystore "$KEYSTORE_OUT" -storepass:env ICY_KEYSTORE_PASSWORD -alias "$ICY_KEY_ALIAS" -v | grep -E "Alias name|SHA256|SHA-256|Valid" || true
+          {
+            echo "ICY_KEYSTORE_PATH=$KEYSTORE_OUT"
+            echo "ICY_KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "ICY_KEY_ALIAS=$KEY_ALIAS"
+            echo "ICY_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+          export STORE_PASS
+          echo "Signing certificate (alias $KEY_ALIAS):"
+          keytool -list -keystore "$KEYSTORE_OUT" -storepass:env STORE_PASS -alias "$KEY_ALIAS" -v | grep -E "Alias name|SHA256|SHA-256|Valid" || true
 
       - name: Build signed Release APK (R8 + shrinkResources)
         working-directory: JarvisAndroid
-        env:
-          ICY_KEYSTORE_PASSWORD: ${{ secrets.ICY_KEYSTORE_PASSWORD }}
-          ICY_KEY_ALIAS: ${{ secrets.ICY_KEY_ALIAS }}
-          ICY_KEY_PASSWORD: ${{ secrets.ICY_KEY_PASSWORD }}
         run: gradle :app:assembleRelease --stacktrace
 
       - name: Stage and checksum APK
