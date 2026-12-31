@@ -151,4 +151,21 @@
     <string name="settings_offline_low_storage">LOW DISK</string>
     <string name="settings_offline_thermal">HOT</string>
     <string name="settings_offline_not_installed">NOT INSTALLED</string>
+    <string name="update_available_title">New version available: %1$s</string>
+    <string name="update_size">Size: ~%1$s MB</string>
+    <string name="update_download_install">Download &amp; install</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$s%%</string>
+    <string name="update_auto_check">Check automatically for updates</string>
+    <string name="update_error">Update check failed: %1$s</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_source_hint">Source: GitHub Releases (anonymous, read-only) — no personal data sent</string>
+    <string name="update_install_hint">Android will ask to install the downloaded APK</string>
+    <string name="gemini_models_load">List models for this key</string>
+    <string name="gemini_models_best">Best of this list (guess)</string>
+    <string name="gemini_models_best_hint">Ranked from model IDs only (version + tier names) — not a benchmark. Check official specs, especially for paid models.</string>
+    <string name="gemini_helium_chip">Gemini 4 Helium (paid, only when you choose)</string>
+    <string name="gemini_helium_hint">Helium may require billing in AI Studio; if this ID is not available to your key, you will see it in the test.</string>
+    <string name="gemini_models_empty">Key is valid but no generateContent models listed — check access in AI Studio</string>
+    <string name="gemini_models_error">Could not list models: %1$s</string>
 </resources>

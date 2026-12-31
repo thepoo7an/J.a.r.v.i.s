@@ -53,6 +53,7 @@ import com.jarvis.assistant.data.AgentActivityTracker
 import com.jarvis.assistant.data.PublishRepository
 import com.jarvis.assistant.data.ReminderRepository
 import com.jarvis.assistant.platform.ai.LocalOnDeviceModelProvider
+import com.jarvis.assistant.platform.cloud.GeminiModelsApi
 import com.jarvis.assistant.platform.device.OsPermissionChecker
 import com.jarvis.assistant.platform.telemetry.DeviceTelemetryMonitor
 import com.jarvis.assistant.platform.voice.AndroidTtsProvider
@@ -65,11 +66,14 @@ import com.jarvis.assistant.ui.capabilities.CapabilitiesScreen
 import com.jarvis.assistant.ui.conversations.ConversationsScreen
 import com.jarvis.assistant.ui.memory.MemoryVaultScreen
 import com.jarvis.assistant.ui.publish.PublishScreen
+import com.jarvis.assistant.ui.settings.GeminiModelsDialogState
 import com.jarvis.assistant.ui.settings.SettingsScreen
 import com.jarvis.assistant.ui.theme.JarvisColors
 import com.jarvis.assistant.ui.theme.JarvisTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 object JarvisRoutes {
@@ -132,6 +136,7 @@ class MainActivity : ComponentActivity() {
                 var pendingCommand by remember { mutableStateOf<String?>(null) }
                 var offlineReadiness by remember { mutableStateOf(OfflineModelReadiness.NOT_INSTALLED) }
                 var offlineStatusText by remember { mutableStateOf("") }
+                var geminiModels by remember { mutableStateOf(GeminiModelsDialogState()) }
 
                 LaunchedEffect(
                     prefs.offlineModelEnabled,
@@ -443,6 +448,35 @@ class MainActivity : ComponentActivity() {
                                     onSaveGeminiBackendUrl = { url ->
                                         scope.launch { preferences.setGeminiBackendUrl(url) }
                                     },
+                                    geminiModels = geminiModels,
+                                    onListGeminiModels = {
+                                        geminiModels = geminiModels.copy(visible = true, loading = true, error = null)
+                                        scope.launch {
+                                            val key = preferences.getDecryptedGeminiApiKey()
+                                            val result = runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    GeminiModelsApi.listModels(key.orEmpty())
+                                                }
+                                            }
+                                            geminiModels = result.fold(
+                                                onSuccess = { models ->
+                                                    geminiModels.copy(
+                                                        loading = false,
+                                                        error = null,
+                                                        models = models.map { it.id to it.displayName },
+                                                    )
+                                                },
+                                                onFailure = { e ->
+                                                    geminiModels.copy(loading = false, models = emptyList(), error = e.message ?: "unknown")
+                                                },
+                                            )
+                                        }
+                                    },
+                                    onSelectGeminiModel = { id ->
+                                        scope.launch { preferences.setGeminiModelId(id) }
+                                        geminiModels = geminiModels.copy(visible = false)
+                                    },
+                                    onDismissGeminiModels = { geminiModels = geminiModels.copy(visible = false) },
                                     onBack = { navController.popBackStack() },
                                 )
                             }

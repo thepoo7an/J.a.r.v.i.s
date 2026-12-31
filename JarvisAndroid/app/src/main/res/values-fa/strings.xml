@@ -151,4 +151,21 @@
     <string name="settings_offline_low_storage">فضای کم</string>
     <string name="settings_offline_thermal">داغ</string>
     <string name="settings_offline_not_installed">نصب نشده</string>
+    <string name="update_available_title">نسخهٔ جدید موجود است: %1$s</string>
+    <string name="update_size">حجم: ~%1$s مگابایت</string>
+    <string name="update_download_install">دانلود و نصب</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_downloading">در حال دانلود… %1$s%%</string>
+    <string name="update_auto_check">بررسی خودکار آپدیت</string>
+    <string name="update_error">بررسی آپدیت ناموفق بود: %1$s</string>
+    <string name="update_up_to_date">آخرین نسخه را داری</string>
+    <string name="update_source_hint">منبع: Releases گیت‌هاب (خواندنی و ناشناس) — هیچ دادهٔ شخصی ارسال نمی‌شود</string>
+    <string name="update_install_hint">اندروید برای نصب APK دانلودشده اجازه می‌خواهد</string>
+    <string name="gemini_models_load">مدل‌های این کلید را لیست کن</string>
+    <string name="gemini_models_best">بهترین این لیست (حدس)</string>
+    <string name="gemini_models_best_hint">رتبه‌بندی فقط از روی شناسهٔ مدل‌هاست (شمارهٔ نسخه و نام tier) — بنچمارک نیست. برای مدل‌های پولی مشخصات رسمی را ببین.</string>
+    <string name="gemini_helium_chip">جیمینای ۴ Helium (پولی؛ تنها با انتخاب شما)</string>
+    <string name="gemini_helium_hint">Helium ممکن است صورتحساب AI Studio بخواهد؛ اگر این شناسه برای کلید شما آزاد نباشد، در «تست» مشخص می‌شود.</string>
+    <string name="gemini_models_empty">کلید معتبر است ولی مدلی با generateContent لیست نشد — دسترسی حساب را در AI Studio ببین</string>
+    <string name="gemini_models_error">خطا در دریافت لیست مدل‌ها: %1$s</string>
 </resources>

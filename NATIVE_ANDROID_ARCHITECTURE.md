@@ -396,6 +396,8 @@ When network access is unavailable (or `Offline Mode` is selected):
 
 ## 6. Phased Implementation Plan & Measurable Acceptance Criteria
 
+> **Reference:** Phase 3 scoping may consult `PHASE3_REFERENCE_NOTES.md` (OpenUltron, Apache-2.0). Reference and boundary rules only — nothing is imported from that project.
+
 | Phase | Scope | Measurable Acceptance Criteria |
 | :--- | :--- | :--- |
 | **Phase 0: Foundation & CI** | Create Android Studio multi-module repo, Gradle convention plugins, Hilt DI, Room DB v1 (`17` entities + exported schema), DataStore, Keystore wrapper, bilingual RTL/LTR Compose design system (`Vazirmatn` bundled offline). | Clean `./gradlew assembleDebug test` builds with zero Jarvis repo references; `MigrationTestHelper` baseline passes; RTL/LTR toggle flips layout direction cleanly offline. |

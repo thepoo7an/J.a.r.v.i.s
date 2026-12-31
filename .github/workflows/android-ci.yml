@@ -10,6 +10,7 @@ on:
     paths:
       - "JarvisAndroid/**"
       - ".github/workflows/android-ci.yml"
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -35,6 +36,25 @@ jobs:
 
       - name: Run pure Kotlin domain unit tests
         run: gradle :core-domain:test --stacktrace
+
+      - name: Dump failing unit test reports (annotations)
+        if: failure()
+        shell: bash
+        run: |
+          echo "=== failing/error test result XMLs ==="
+          shopt -s nullglob
+          found=0
+          for f in core-domain/build/test-results/test/*.xml; do
+            if grep -l -E '<(failure|error)' "$f" >/dev/null 2>&1; then
+              found=1
+              msg=$(grep -o -E '<(failure|error)[^>]*message="[^"]*"' "$f" | head -3)
+              echo "::error file=$f::${msg}"
+              echo "----- $f (tail) -----"
+              tail -c 4000 "$f"
+            fi
+          done
+          echo "found_failures=$found"
+          ls core-domain/build/test-results/test/ 2>/dev/null || true
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace

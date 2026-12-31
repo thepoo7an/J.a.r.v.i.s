@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -49,6 +50,7 @@ import com.jarvis.assistant.core.domain.OnDeviceModelPolicy
 import com.jarvis.assistant.core.domain.PersonaPolicy
 import com.jarvis.assistant.core.model.AndroidPermissionType
 import com.jarvis.assistant.core.model.AppLocale
+import com.jarvis.assistant.core.domain.GeminiModelRanker
 import com.jarvis.assistant.core.model.AssistantTone
 import com.jarvis.assistant.core.model.RouterMode
 import com.jarvis.assistant.platform.device.OsPermissionChecker
@@ -57,6 +59,14 @@ import com.jarvis.assistant.ui.hud.HudPanel
 import com.jarvis.assistant.ui.hud.HudStatusTag
 import com.jarvis.assistant.ui.theme.JarvisColors
 import java.util.Calendar
+
+/** UI state for the Gemini "List models for this key" dialog (read-only ListModels via the user's saved key). */
+data class GeminiModelsDialogState(
+    val visible: Boolean = false,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val models: List<Pair<String, String>> = emptyList(), // id to displayName
+)
 
 @Composable
 fun SettingsScreen(
@@ -85,6 +95,10 @@ fun SettingsScreen(
     onSaveGeminiModel: (String) -> Unit,
     onSaveGeminiBackendUrl: (String) -> Unit,
     onBack: () -> Unit,
+    geminiModels: GeminiModelsDialogState = GeminiModelsDialogState(),
+    onListGeminiModels: () -> Unit = {},
+    onSelectGeminiModel: (String) -> Unit = {},
+    onDismissGeminiModels: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -559,6 +573,20 @@ fun SettingsScreen(
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.gemini_models_load),
+                        color = JarvisColors.ElectricCyan,
+                        fontSize = 11.sp,
+                        modifier = Modifier
+                            .border(1.dp, JarvisColors.CyanHairline)
+                            .clickable(onClick = onListGeminiModels)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                    if (geminiModels.loading) {
+                        Text(text = "…", color = JarvisColors.ElectricCyan, fontSize = 12.sp)
+                    }
+                }
                 OutlinedTextField(
                     value = backendUrlInput,
                     onValueChange = { backendUrlInput = it },
@@ -580,6 +608,73 @@ fun SettingsScreen(
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
+        }
+
+        if (geminiModels.visible) {
+            AlertDialog(
+                onDismissRequest = onDismissGeminiModels,
+                title = { Text(stringResource(R.string.settings_gemini_title), fontSize = 13.sp) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        when {
+                            geminiModels.loading -> Text("…", color = JarvisColors.ElectricCyan)
+                            geminiModels.error != null -> Text(
+                                stringResource(R.string.gemini_models_error, geminiModels.error),
+                                color = JarvisColors.DangerRose,
+                                fontSize = 11.sp,
+                            )
+                            geminiModels.models.isEmpty() -> Text(
+                                stringResource(R.string.gemini_models_empty),
+                                color = JarvisColors.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                            else -> {
+                                Text(
+                                    stringResource(R.string.gemini_models_best_hint),
+                                    color = JarvisColors.TextSecondary,
+                                    fontSize = 9.sp,
+                                )
+                                Text(
+                                    text = stringResource(R.string.gemini_models_best) + " → ${GeminiModelRanker.bestOf(geminiModels.models.map { it.first }) ?: ""}",
+                                    color = JarvisColors.ElectricCyan,
+                                    fontSize = 10.5.sp,
+                                    modifier = Modifier.clickable {
+                                        GeminiModelRanker.bestOf(geminiModels.models.map { it.first })?.let(onSelectGeminiModel)
+                                    },
+                                )
+                                geminiModels.models.forEach { (id, displayName) ->
+                                    Text(
+                                        text = displayName,
+                                        color = JarvisColors.TextPrimary,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectGeminiModel(id) }
+                                            .padding(vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Text(
+                        text = stringResource(R.string.gemini_helium_chip),
+                        color = JarvisColors.AlertAmber,
+                        fontSize = 10.5.sp,
+                        modifier = Modifier.clickable { onSelectGeminiModel("gemini-helium") },
+                    )
+                },
+                dismissButton = {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        color = JarvisColors.TextSecondary,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).clickable(onClick = onDismissGeminiModels),
+                    )
+                },
+                containerColor = JarvisColors.HudSurfaceElevated,
+            )
         }
 
         // Real OS runtime permissions panel
