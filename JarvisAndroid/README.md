@@ -2,7 +2,7 @@
 
 Native Android (**Kotlin + Jetpack Compose + Room v3 + Hilt + DataStore + MediaPipe LiteRT-LM**) source for **Icy (`آیسی`)**, featuring the **Electric Cyan Radial Arc HUD**, all 7 wired routes (`Assistant`, `Conversations`, `Capabilities`, `Publish`, `Calendar`, `Memory`, `Settings`), optional on-device LLM inference (`tasks-genai:0.10.35`, zero weights bundled), and Keystore-encrypted **Gemini Interactions API** support (`gemini-helium`).
 
-> **Note on Identifiers:** Play Store `applicationId` is `com.icy.assistant` (`versionCode = 4`, `versionName = "0.4.0"`). Internal Kotlin `namespace` remains `com.jarvis.assistant` so existing imports and generated `R` references stay intact.
+> **Note on Identifiers:** Play Store `applicationId` is `com.icy.assistant` (`versionCode = 5`, `versionName = "0.4.1"`). Internal Kotlin `namespace` remains `com.jarvis.assistant` so existing imports and generated `R` references stay intact.
 
 ## Quick Build (Android Studio / Gradle)
 

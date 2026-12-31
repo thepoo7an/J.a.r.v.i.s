@@ -46,9 +46,16 @@ android {
         applicationId = "com.icy.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
         resourceConfigurations += listOf("en", "fa")
+
+        // Ship 64-bit ARM only. MediaPipe's LLM JNI lib is ~25-30 MB per ABI;
+        // bundling x86/x86_64/armeabi-v7a made the APK ~106 MB. 32-bit phones
+        // can't run on-device LLMs anyway, and x86 is emulator-only.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -96,6 +103,11 @@ android {
     }
 
     packaging {
+        // Compress native libs inside the APK (extracted on install) to cut
+        // download size roughly in half.
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += listOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
