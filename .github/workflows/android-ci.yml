@@ -140,7 +140,7 @@ jobs:
         run: |
           echo "=== compiler/test lines from gradle log ==="
           if [ -f "$RUNNER_TEMP/gradle-build.log" ]; then
-            grep -n -E '^(e:|w: )|error:|Unresolved reference|FAILED|There were failing tests|Execution failed' "$RUNNER_TEMP/gradle-build.log" | head -80 | while IFS= read -r line; do
+            grep -n -E '^(e:)|ERROR|Error|error|Exception|FAILED|Caused|Unresolved reference|minify|R8|Execution failed' "$RUNNER_TEMP/gradle-build.log" | grep -v -E '^[0-9]+:w:' | head -100 | while IFS= read -r line; do
               safe=$(printf '%s' "$line" | tr -d '\r' | cut -c1-350 | sed 's/%/%25/g')
               echo "::error::${safe}"
             done
