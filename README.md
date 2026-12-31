@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(SDK%2026–35)-00E5FF?style=flat-square&logo=android&logoColor=040812&labelColor=081120" alt="Platform Android" />
     <img src="https://img.shields.io/badge/Kotlin-Compose%20%2B%20Hilt-8BEEFF?style=flat-square&logo=kotlin&logoColor=040812&labelColor=081120" alt="Kotlin Compose" />
     <img src="https://img.shields.io/badge/Offline%20LLM-LiteRT--LM%20%2F%20MediaPipe-34D399?style=flat-square&labelColor=081120" alt="Offline LLM" />
-    <img src="https://img.shields.io/badge/Version-0.4.0-00E5FF?style=flat-square&labelColor=081120" alt="Version 0.4.0" />
+    <img src="https://img.shields.io/badge/Version-0.4.1-00E5FF?style=flat-square&labelColor=081120" alt="Version 0.4.1" />
     <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square&labelColor=081120" alt="MIT License" />
   </p>
 
